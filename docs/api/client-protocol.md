@@ -216,7 +216,7 @@ Profile names are normalised, so `off`/`false`/`0` all mean `none`, and
 `signed`/`signature`/`hmac` all mean `signed_token`.
 
 Browser clients that cannot set headers may pass the token as a `?token=` query parameter
-to the `client-web` FastAPI proxy, which injects the Core API key server-side so the real
+to the `clients/web` FastAPI proxy, which injects the Core API key server-side so the real
 key never reaches the browser.
 
 ---

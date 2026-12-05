@@ -4,8 +4,8 @@ Add a new STT or VAD engine to SpeechMux.
 
 ## When to use this
 
-- Adding a new speech recognition backend (`plugin-stt-<impl>`).
-- Adding a new voice activity detector (`plugin-vad-<impl>`).
+- Adding a new speech recognition backend (`plugins/stt/<impl>`).
+- Adding a new voice activity detector (`plugins/vad/<impl>`).
 - Wiring an engine directory that already exists into `workspace.yaml`, Core and Docker.
 
 **Do not** use this for changing an existing engine's behaviour, or for adding a
@@ -24,8 +24,8 @@ language/model to an engine that already exists — that is a config change only
 | STT, decodes continuously | `StreamingInferenceEngine` | `speechmux.stt_engine` | `streaming_mode = NATIVE`, plus an honest `endpointing_capability` |
 | VAD | `VADEngine` | `speechmux.vad_engine` | — |
 
-Pick the closest existing engine as your reference: `plugin-stt-faster-whisper` (batch),
-`plugin-stt-sherpa-onnx` (streaming), `plugin-vad-silero` (VAD).
+Pick the closest existing engine as your reference: `plugins/stt/faster-whisper` (batch),
+`plugins/stt/sherpa-onnx` (streaming), `plugins/vad/silero` (VAD).
 
 ---
 
@@ -33,17 +33,18 @@ Pick the closest existing engine as your reference: `plugin-stt-faster-whisper` 
 
 ### 1. Create the engine directory
 
-Create `plugin-{stt,vad}-<impl>/` at the repository root. The `Makefile` globs
-`plugin-stt-*` and `plugin-vad-*`, so the name is what wires it into `make setup` and
-`make test`. The layout is the same for every engine:
+Create `plugins/{stt,vad}/<impl>/`, beside that kind's `host/`. The root `Makefile` treats
+every directory under `plugins/stt/` and `plugins/vad/` except `host` as an engine
+(`ENGINE_DIRS`), so the location is what wires it into `make setup` and `make test`. The
+layout is the same for every engine:
 
 ```
-plugin-stt-<impl>/
-├── AGENTS.md                 # cp plugin-stt/templates/AGENTS.md — do NOT edit the copy
+plugins/stt/<impl>/
+├── AGENTS.md                 # cp plugins/stt/host/templates/AGENTS.md — do NOT edit the copy
 ├── CLAUDE.md                 # one line: @AGENTS.md
-├── ENGINE.md                 # cp plugin-stt/templates/ENGINE.md, then fill it in
+├── ENGINE.md                 # cp plugins/stt/host/templates/ENGINE.md, then fill it in
 ├── LICENSE
-├── Makefile                  # copy verbatim from plugin-stt-faster-whisper
+├── Makefile                  # copy verbatim from plugins/stt/faster-whisper
 ├── README.md
 ├── pyproject.toml
 ├── src/speechmux_plugin_stt_<impl>/
@@ -56,17 +57,17 @@ plugin-stt-<impl>/
 Two files come straight from the host framework's `templates/` directory:
 
 ```bash
-cp plugin-stt/templates/AGENTS.md plugin-stt-<impl>/AGENTS.md   # byte-identical, never edited here
-cp plugin-stt/templates/ENGINE.md plugin-stt-<impl>/ENGINE.md   # fill in every <placeholder>
-printf '@AGENTS.md\n' > plugin-stt-<impl>/CLAUDE.md           # import, not a copy
+cp plugins/stt/host/templates/AGENTS.md plugins/stt/<impl>/AGENTS.md   # byte-identical, never edited here
+cp plugins/stt/host/templates/ENGINE.md plugins/stt/<impl>/ENGINE.md   # fill in every <placeholder>
+printf '@AGENTS.md\n' > plugins/stt/<impl>/CLAUDE.md           # import, not a copy
 ```
 
-(`plugin-vad/templates/` for a VAD engine.) `AGENTS.md` holds the rules common to every
+(`plugins/vad/host/templates/` for a VAD engine.) `AGENTS.md` holds the rules common to every
 engine adapter and must stay identical across engines; everything specific to this engine —
 capabilities, config keys, runtime quirks, pitfalls, test status — goes in `ENGINE.md`.
 
 `Makefile` is identical across every engine (`install`, `test`, `lint`, `typecheck`,
-`clean`, with `PYTHON ?= ../.venv/bin/python3`). Copy it rather than writing a new one.
+`clean`, with `VENV ?= ../../../.venv`). Copy it rather than writing a new one.
 
 ### 2. `pyproject.toml`
 
@@ -177,14 +178,14 @@ helpers, if those live in a module that imports the runtime.
 
 **Set every mock attribute the production code reads in a loop condition.** A bare
 `MagicMock()` is truthy, so `while recognizer.is_ready(stream):` against one never
-terminates. This is a live bug in `plugin-stt-sherpa-onnx`
+terminates. This is a live bug in `plugins/stt/sherpa-onnx`
 ([docs/development/testing.md](../../../docs/development/testing.md#known-issues)).
 
 ### 5. Add an engine section to the plugin config
 
-In `plugin-stt/config/<a config file>.yaml` (or `plugin-vad/config/vad.yaml`), or a new file
+In `plugins/stt/host/config/<a config file>.yaml` (or `plugins/vad/host/config/vad.yaml`), or a new file
 in the engine's own `config/` if it needs one (like
-`plugin-stt-faster-whisper/config/inference-faster-whisper.yaml`):
+`plugins/stt/faster-whisper/config/inference-faster-whisper.yaml`):
 
 ```yaml
 server:
@@ -227,7 +228,7 @@ profiles:
   stt-plugins:
     <impl>:
       command: .venv/bin/python3
-      args: ["-m", "speechmux_plugin_stt.main", "--config", "plugin-stt/config/inference-<impl>.yaml"]
+      args: ["-m", "speechmux_plugin_stt.main", "--config", "plugins/stt/host/config/inference-<impl>.yaml"]
       working_directory: "."
       restart: on-failure
       startup_delay_ms: 0
@@ -254,8 +255,8 @@ Optionally add it to the `Makefile`'s default `PROFILES`.
 
 | File | Component |
 |------|-----------|
-| `plugin-{stt,vad}-<impl>/**` (new) | the new engine |
-| `plugin-{stt,vad}/config/*.yaml` or the engine's own `config/` | plugin host or the new engine |
+| `plugins/{stt,vad}/<impl>/**` (new) | the new engine |
+| `plugins/{stt,vad}/host/config/*.yaml` or the engine's own `config/` | plugin host or the new engine |
 | `core/config/plugins.yaml` | `core` |
 | `workspace.yaml` | root |
 | `Makefile` (`PROFILES`, `DOCKER_PROFILE`, `docker-logs*`) | root |
@@ -263,7 +264,7 @@ Optionally add it to the `Makefile`'s default `PROFILES`.
 | `.env.example` (if it needs a `MODELS_DIR`) | root |
 | `README.md` component table | root |
 | `docs/architecture/plugin-system.md`, `docs/operations/deployment.md` | root |
-| `plugin-{stt,vad}-<impl>/AGENTS.md` (verbatim template copy) and `ENGINE.md` (filled in) | the new engine |
+| `plugins/{stt,vad}/<impl>/AGENTS.md` (verbatim template copy) and `ENGINE.md` (filled in) | the new engine |
 
 ---
 
@@ -271,17 +272,17 @@ Optionally add it to the `Makefile`'s default `PROFILES`.
 
 ```bash
 # 1. Install and confirm the entry point registers.
-uv pip install --python .venv/bin/python3 -e "plugin-stt-<impl>[dev]"
+uv pip install --python .venv/bin/python3 -e "plugins/stt/<impl>[dev]"
 .venv/bin/python3 -c "from speechmux_plugin_stt.engine.registry import list_engines; print(list_engines())"
 #   → your engine name must appear
 
 # 2. Tests, lint, typecheck (must pass without the real ML runtime).
-cd plugin-stt-<impl> && ../.venv/bin/python3 -m pytest tests/ -q
-../.venv/bin/python3 -m ruff check src/
-../.venv/bin/python3 -m mypy src/
+cd plugins/stt/<impl> && ../../../.venv/bin/python3 -m pytest tests/ -q
+../../../.venv/bin/python3 -m ruff check src/
+../../../.venv/bin/python3 -m mypy src/
 
 # 3. The plugin starts and binds.
-.venv/bin/python3 -m speechmux_plugin_stt.main --config plugin-stt/config/inference-<impl>.yaml
+.venv/bin/python3 -m speechmux_plugin_stt.main --config plugins/stt/host/config/inference-<impl>.yaml
 #   → "STT Plugin listening on unix:///tmp/speechmux/stt-<impl>.sock (engine=<name>)"
 
 # 4. Core discovers it with the right capabilities.
@@ -334,7 +335,7 @@ retries in the background, so wait one health-probe interval before concluding i
 
 - [ ] The engine directory exists with `pyproject.toml`, `Makefile`, `README.md`, `LICENSE`,
       `src/`, `tests/`.
-- [ ] `AGENTS.md` is byte-identical to `plugin-{stt,vad}/templates/AGENTS.md`
+- [ ] `AGENTS.md` is byte-identical to `plugins/{stt,vad}/host/templates/AGENTS.md`
       (`cmp` returns 0), `ENGINE.md` has no `<placeholder>` left, and `CLAUDE.md` contains
       exactly `@AGENTS.md`.
 - [ ] `list_engines()` includes the engine name.

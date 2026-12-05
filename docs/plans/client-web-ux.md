@@ -1,7 +1,7 @@
-# client-web UX follow-ups
+# clients/web UX follow-ups
 
-Status: open items only. The UI review's fixes have shipped in `client-web`; what the page
-does now is described in `client-web/README.md`.
+Status: open items only. The UI review's fixes have shipped in `clients/web`; what the page
+does now is described in `clients/web/README.md`.
 
 | Item | Where | Notes |
 |------|-------|-------|

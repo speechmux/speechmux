@@ -66,6 +66,7 @@ this like this?" later; do not write one for a routine fix.
 | [0013](decisions/0013-separate-streaming-and-batch-pools.md) | Streaming and batch are one `DecodeEngine` interface with separate capacity pools |
 | [0014](decisions/0014-endpointing-source.md) | `endpointing_source` is a field on `StreamStartConfig` |
 | [0015](decisions/0015-monorepo.md) | One repository for every first-party component |
+| [0016](decisions/0016-plugins-and-clients-directories.md) | Plugins and clients are grouped; a host sits beside its engines |
 
 ## Plans
 
@@ -97,15 +98,15 @@ symlink to that directory, so there is exactly one copy of each skill.
 
 ## Per-component instructions
 
-`core/` and each `plugin-*` directory carry an `AGENTS.md` that assumes the root
+`core/` and each plugin directory carry an `AGENTS.md` that assumes the root
 [../AGENTS.md](../AGENTS.md) and adds only what is specific to it, plus a
 one-line `CLAUDE.md` containing `@AGENTS.md` so Claude Code imports the same file.
 
 | Component | `AGENTS.md` | Engine-specific rules |
 |-----------|-------------|-----------------------|
 | Core (`core/`) | Hand-written: package map, pipeline invariants, Go test conventions | — |
-| Host frameworks (`plugin-vad/`, `plugin-stt/`) | Hand-written, one each | — |
-| Engine adapters (`plugin-vad-*/`, `plugin-stt-*/`) | **Byte-identical copy** of `plugin-{vad,stt}/templates/AGENTS.md` | `ENGINE.md` beside it |
+| Host frameworks (`plugins/vad/host/`, `plugins/stt/host/`) | Hand-written, one each | — |
+| Engine adapters (`plugins/vad/<impl>/`, `plugins/stt/<impl>/`) | **Byte-identical copy** of `plugins/{vad,stt}/host/templates/AGENTS.md` | `ENGINE.md` beside it |
 
 A new engine author copies `templates/AGENTS.md` verbatim and fills in `templates/ENGINE.md`.
 The template is the only place the shared rules are edited.

@@ -13,10 +13,10 @@ test.
 | Core units | `core/internal/*/*_test.go` | Table-driven Go tests, ~315 functions across 40 files |
 | Core integration | `core/internal/stream/*_integration_test.go`, `core/internal/transport/pipeline_integration_test.go` | The real pipeline against **in-process Go stubs** for VAD and STT |
 | Error contract | `core/internal/errors/contract_test.go` | Pins the gRPC + HTTP status of every `ERR####` |
-| Plugin framework | `plugin-vad/tests/`, `plugin-stt/tests/` | pytest against the servicer with a dummy engine |
-| Engine adapters | `plugin-*-<impl>/tests/` | pytest with the ML runtime mocked out |
-| CLI | `client-cli/tests/` | pytest with the gRPC client mocked |
-| Frontend | `client-web/web/lib/*.test.ts` | Vitest, plain Node: transcript merging, the WebSocket client against a fake socket, settings, SRT. Components are covered only by `tsc --noEmit` + ESLint |
+| Plugin framework | `plugins/vad/host/tests/`, `plugins/stt/host/tests/` | pytest against the servicer with a dummy engine |
+| Engine adapters | `plugins/*/<impl>/tests/` | pytest with the ML runtime mocked out |
+| CLI | `clients/cli/tests/` | pytest with the gRPC client mocked |
+| Frontend | `clients/web/web/lib/*.test.ts` | Vitest, plain Node: transcript merging, the WebSocket client against a fake socket, settings, SRT. Components are covered only by `tsc --noEmit` + ESLint |
 
 **Core integration tests never start a Python process.** They implement the plugin gRPC
 servers in Go over `bufconn`, so the pipeline is exercised deterministically and the suite
@@ -26,10 +26,10 @@ has no ML dependencies.
 
 | Engine | Mocking approach |
 |------|------------------|
-| `plugin-stt-sherpa-onnx` | `conftest.py` fixture injects `sys.modules["sherpa_onnx"] = MagicMock()` and purges cached plugin modules before and after each test |
-| `plugin-stt-mlx-whisper` | `sys.modules` injection for `mlx_whisper` |
-| `plugin-stt-faster-whisper` | `sys.modules` injection for `faster_whisper` |
-| `plugin-vad-silero` | `unittest.mock.patch` over the torch/silero calls — but the test module still does a real `import torch` |
+| `plugins/stt/sherpa-onnx` | `conftest.py` fixture injects `sys.modules["sherpa_onnx"] = MagicMock()` and purges cached plugin modules before and after each test |
+| `plugins/stt/mlx-whisper` | `sys.modules` injection for `mlx_whisper` |
+| `plugins/stt/faster-whisper` | `sys.modules` injection for `faster_whisper` |
+| `plugins/vad/silero` | `unittest.mock.patch` over the torch/silero calls — but the test module still does a real `import torch` |
 
 Follow the pattern already in the component you are working in.
 
@@ -44,15 +44,15 @@ cd core && go test ./...
 cd core && go test -race ./...                         # what core/Makefile test runs
 cd core && go test ./internal/stream/ -run TestFair -v
 
-cd plugin-stt && ../.venv/bin/python3 -m pytest tests/ -q
-cd client-cli && ../.venv/bin/python3 -m pytest tests/ -q
+cd plugins/stt/host && ../../../.venv/bin/python3 -m pytest tests/ -q
+cd clients/cli && ../../.venv/bin/python3 -m pytest tests/ -q
 
-cd client-web/web && npm test                          # Vitest, lib/ only
-cd client-web/web && npx tsc --noEmit && npm run lint
+cd clients/web/web && npm test                          # Vitest, lib/ only
+cd clients/web/web && npx tsc --noEmit && npm run lint
 ```
 
 The light install in [workspace.md](workspace.md#setup) is enough for every suite except
-`plugin-vad-silero`.
+`plugins/vad/silero`.
 
 ---
 
@@ -61,7 +61,7 @@ The light install in [workspace.md](workspace.md#setup) is enough for every suit
 Verified on the current tree. None of these are introduced by the documentation work; they
 are recorded so nobody rediscovers them.
 
-### `plugin-stt-sherpa-onnx` — suite hangs, 4 tests fail
+### `plugins/stt/sherpa-onnx` — suite hangs, 4 tests fail
 
 `pytest tests/` never finishes.
 
@@ -87,15 +87,15 @@ the module that imports `sherpa_onnx`.
 
 `tests/test_stream.py` (9 tests) passes on its own.
 
-Because `make test` iterates every `plugin-*`, this hang blocks the whole target.
+Because `make test` iterates every plugin, this hang blocks the whole target.
 
-### `client-web/api` has no tests
+### `clients/web/api` has no tests
 
-`client-web/api/` contains no `tests/` directory, so any documented
-`cd client-web/api && pytest tests/` command cannot work. The WebSocket proxy
+`clients/web/api/` contains no `tests/` directory, so any documented
+`cd clients/web/api && pytest tests/` command cannot work. The WebSocket proxy
 (`ws_proxy.py`), API-key injection and per-user session limiting are untested.
 
-### `client-web/web` — components are untested
+### `clients/web/web` — components are untested
 
 `npm test` (Vitest) covers the pure modules under `lib/`. The React side — the session
 state machine in `app/page.tsx` (Start / Stop / Finishing, capture errors, reconnect) and
@@ -103,16 +103,16 @@ every component — has no unit tests; it is checked in a browser by the `e2e-te
 `npm run lint` also prints a deprecation notice: `next lint` is removed in Next.js 16 and
 should migrate to the ESLint CLI.
 
-### `plugin-vad` — `mypy src/` fails
+### `plugins/vad/host` — `mypy src/` fails
 
 ```
 src/speechmux_plugin_vad/service/vad_servicer.py:22:
   error: Class cannot subclass "VADPluginServicer" (has type "Any")  [misc]
 ```
 
-`plugin-stt/pyproject.toml` carries a `[[tool.mypy.overrides]]` block with
-`ignore_missing_imports = true` for `grpc.*` / `stt_proto.*`; `plugin-vad/pyproject.toml`
-does not. `plugin-stt` typechecks cleanly.
+`plugins/stt/host/pyproject.toml` carries a `[[tool.mypy.overrides]]` block with
+`ignore_missing_imports = true` for `grpc.*` / `stt_proto.*`; `plugins/vad/host/pyproject.toml`
+does not. `plugins/stt/host` typechecks cleanly.
 
 ### `ruff check src/` — 5 findings in each plugin framework
 
@@ -134,7 +134,7 @@ change; the diff would swamp it.
 
 It suggests `make -C .. run-dummy`, a target the workspace `Makefile` no longer has (it was
 replaced by the `ctl`-based targets). Start the dummy plugins manually with
-`plugin-vad/config/vad-dummy.yaml`, `plugin-stt/config/inference-dummy.yaml` and
+`plugins/vad/host/config/vad-dummy.yaml`, `plugins/stt/host/config/inference-dummy.yaml` and
 `core/config/plugins-dummy.yaml`.
 
 ### Untested Core packages
@@ -198,16 +198,16 @@ What the first E2E run found — every one of these had a green unit suite:
 - Web client: per-chunk `setTimeout` pacing collapsed to 1 s/chunk in a background tab
   (5.6 s file → 67 s) and the EPD split utterances mid-word; decoding the file in a
   device-rate `AudioContext` plus box-filter downsampling changed the recognised text and
-  dropped the final syllables. Both fixed in `client-web`.
+  dropped the final syllables. Both fixed in `clients/web`.
 
 What the 2026-11-17 web run found:
 
 - Silent Reconnect had never survived a real disconnect: the 2 s overlap was replayed as
   one 64 000-byte WebSocket message, Core closed the connection (32 768-byte read limit),
-  and the client reconnected in an endless loop. Fixed in `client-web` (80 ms replay
+  and the client reconnected in an endless loop. Fixed in `clients/web` (80 ms replay
   frames; the attempt counter resets only after 5 s of stability).
 - `/api/engines` was prerendered during `next build`, so a fresh container served the
-  built-in fallback engine list to its first visitor. Fixed in `client-web`.
+  built-in fallback engine list to its first visitor. Fixed in `clients/web`.
 - A file sent faster than real time loses every utterance but the last on the batch path —
   reproduced with the CLI, so it is Core's. Tracked in the roadmap.
 

@@ -161,7 +161,7 @@ Simpler — there is no Go struct.
 | `core/config/core.yaml` | core key |
 | `deploy/docker/core-docker.yaml` | core key — always |
 | `core/config/plugins.yaml`, `deploy/docker/plugins-docker.yaml` | plugin-endpoint key |
-| `plugin-*/config/*.yaml`, `deploy/docker/*-docker.yaml` | plugin key |
+| `plugins/*/*/config/*.yaml`, `deploy/docker/*-docker.yaml` | plugin key |
 | The consuming Go/Python source | always |
 | `core/internal/config/loader_test.go` | core key |
 | `docs/operations/configuration.md` | always |

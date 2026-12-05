@@ -17,10 +17,10 @@ skill, which covers the Go struct, the default, all copies of the file, and this
 | `core/config/core.yaml` | `speechmux-core --config` | Ports, session limits, pipeline tuning, auth, TLS, OTel, decode profiles |
 | `core/config/plugins.yaml` | `speechmux-core --plugins` | VAD and inference endpoint pools, routing mode, circuit breakers |
 | `workspace.yaml` (repo root) | `speechmux-core ctl --workspace` | Process list and engine profiles for the supervisor |
-| `plugin-vad/config/vad.yaml` | `speechmux_plugin_vad.main --config` | VAD socket, engine, log level, Silero tuning |
-| `plugin-stt/config/inference-onnx.yaml` | `speechmux_plugin_stt.main --config` | sherpa-onnx endpoint and models |
-| `plugin-stt/config/inference-mlx.yaml` | same | mlx-whisper endpoint and model |
-| `plugin-stt-faster-whisper/config/inference-faster-whisper.yaml` | same | faster-whisper endpoint and model |
+| `plugins/vad/host/config/vad.yaml` | `speechmux_plugin_vad.main --config` | VAD socket, engine, log level, Silero tuning |
+| `plugins/stt/host/config/inference-onnx.yaml` | `speechmux_plugin_stt.main --config` | sherpa-onnx endpoint and models |
+| `plugins/stt/host/config/inference-mlx.yaml` | same | mlx-whisper endpoint and model |
+| `plugins/stt/faster-whisper/config/inference-faster-whisper.yaml` | same | faster-whisper endpoint and model |
 | `*-dummy.yaml`, `core/config/plugins-dummy.yaml` | same | No-model engines for load testing |
 
 `core/config/workspace.yaml` also exists inside `core/` as a self-contained example.
@@ -172,7 +172,7 @@ A config file may hold sections for engines that are not installed; only
 `engine.<server.engine>` is read. The section keys map to the engine's `from_config`
 classmethod, so they are engine-specific — see that engine's `AGENTS.md` and `README.md`.
 
-`plugin-vad/config/vad.yaml` follows the same shape with a `silero:` section
+`plugins/vad/host/config/vad.yaml` follows the same shape with a `silero:` section
 (`threshold`, `min_speech_duration_ms`, `min_silence_duration_ms`, `optimal_frame_ms`).
 
 ---
@@ -226,7 +226,7 @@ Verified by comparing key sets on the current tree:
 - `deploy/docker/core-docker.yaml` is missing `logging.format`,
   `stream.fair_dispatch_max_concurrent` and `stream.fair_dispatch_max_partial_queue`, so
   the Docker deployment silently takes the code defaults (`json`, `1`, `0`).
-- `core/config/plugins.yaml` comments point at `plugin-stt/config/inference-sherpa-onnx.yaml`;
+- `core/config/plugins.yaml` comments point at `plugins/stt/host/config/inference-sherpa-onnx.yaml`;
   the file is actually `inference-onnx.yaml`.
 
 These are tracked in [../plans/roadmap.md](../plans/roadmap.md).

@@ -24,7 +24,7 @@ services:
   vad-silero:
     build:
       context: .
-      dockerfile: plugin-vad/Dockerfile
+      dockerfile: plugins/vad/host/Dockerfile
     volumes:
       - ./deploy/docker/vad-docker.yaml:/etc/speechmux/vad.yaml:ro
     expose:
@@ -45,10 +45,10 @@ services:
     profiles: ["sherpa"]
     build:
       context: .
-      dockerfile: plugin-stt/Dockerfile
+      dockerfile: plugins/stt/host/Dockerfile
     volumes:
       - ./deploy/docker/inference-sherpa-docker.yaml:/etc/speechmux/inference.yaml:ro
-      - ${MODELS_DIR:-./plugin-stt-sherpa-onnx/models}:/models:ro
+      - ${MODELS_DIR:-./plugins/stt/sherpa-onnx/models}:/models:ro
     expose:
       - "50061"
     healthcheck:
@@ -62,13 +62,13 @@ services:
 
   # ── STT: faster-whisper (CPU; swap device/compute_type in config for GPU) ────
   # Start with: docker compose --profile faster-whisper up
-  # Build context is workspace root (Dockerfile needs proto/ and plugin-stt/).
+  # Build context is workspace root (Dockerfile needs proto/ and plugins/stt/host/).
   # Model is auto-downloaded from HuggingFace on first start; no /models mount needed.
   stt-faster-whisper:
     profiles: ["faster-whisper"]
     build:
       context: .
-      dockerfile: plugin-stt-faster-whisper/Dockerfile
+      dockerfile: plugins/stt/faster-whisper/Dockerfile
     volumes:
       - ./deploy/docker/inference-faster-whisper-docker.yaml:/etc/speechmux/inference.yaml:ro
     expose:
@@ -85,7 +85,7 @@ services:
   # ── Web Client (always active) ───────────────────────────────────────────────
   client-web-api:
     build:
-      context: ./client-web/api
+      context: ./clients/web/api
       dockerfile: Dockerfile
     ports:
       - "${API_PORT:-8000}:8000"
@@ -100,7 +100,7 @@ services:
 
   client-web-front:
     build:
-      context: ./client-web/web
+      context: ./clients/web/web
       dockerfile: Dockerfile
       args:
         # NEXT_PUBLIC_* vars are baked at build time — passed as build args, not runtime env.

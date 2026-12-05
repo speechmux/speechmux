@@ -28,12 +28,12 @@ DecodeOptions: nil, // TODO: forward from negotiated session config
 effect on decoding.
 
 **`task`.** `TASK_TRANSLATE` is accepted by both transports, stored on
-`SessionInfo.Task`, exposed by `client-cli --task translate`, and echoed in
+`SessionInfo.Task`, exposed by `clients/cli --task translate`, and echoed in
 `SessionCreated` — but `batch_engine.go:352` hardcodes
 `Task: inferencepb.Task_TASK_TRANSCRIBE`. Translation never happens.
 
 Everything downstream already works: `TranscribeRequest` carries both fields, and
-`plugin-stt`'s `_decode_options_to_dict` / `_task_name` convert them for the engine.
+`plugins/stt/host`'s `_decode_options_to_dict` / `_task_name` convert them for the engine.
 
 ## Scope
 

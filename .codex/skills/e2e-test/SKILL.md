@@ -21,13 +21,13 @@ green unit suite.
     shows `core`, `vad-silero`, `stt-*`, `client-web-api`, `client-web-front` up. Ports:
     gRPC 50051, HTTP 8090, WS 8091, web API 8000, web UI 3020.
   - **Native**: `make up PROFILES="silero sherpa-onnx"` (needs `make setup` + models), or the
-    dummy engines (`plugin-vad/config/vad-dummy.yaml`, `plugin-stt/config/inference-dummy.yaml`,
+    dummy engines (`plugins/vad/host/config/vad-dummy.yaml`, `plugins/stt/host/config/inference-dummy.yaml`,
     `core/config/plugins-dummy.yaml`) started by hand — they need no models and verify the
     protocol path only.
-- `.venv` with `client-cli` installed (light setup in
+- `.venv` with `clients/cli` installed (light setup in
   [docs/development/workspace.md](../../../docs/development/workspace.md#setup)).
 - For synthesising test audio: macOS `say` + `ffmpeg`. Otherwise bring a 16 kHz mono WAV.
-- For the web check: Chrome. `client-web/web` dev server if you are testing uncommitted UI.
+- For the web check: Chrome. `clients/web/web` dev server if you are testing uncommitted UI.
 
 Read [docs/development/testing.md](../../../docs/development/testing.md#end-to-end) for the
 current baseline before starting.
@@ -90,7 +90,7 @@ Against the Docker web UI (`http://localhost:3020`, WS via `:8000`), or a dev se
 uncommitted UI changes:
 
 ```bash
-cd client-web/web && NEXT_PUBLIC_API_PORT=8000 npm run dev -- --port 3021
+cd clients/web/web && NEXT_PUBLIC_API_PORT=8000 npm run dev -- --port 3021
 ```
 
 In Chrome (the Claude-in-Chrome tools work; put the test WAV in the session scratchpad so

@@ -118,8 +118,8 @@ goroutine in `ProcessSession`, or it is silently dropped.
 ### 6. Update the Python plugins
 
 ```bash
-cd plugin-stt && ../.venv/bin/python3 -m pytest tests/ -q && ../.venv/bin/python3 -m mypy src/
-cd plugin-vad && ../.venv/bin/python3 -m pytest tests/ -q
+cd plugins/stt/host && ../../../.venv/bin/python3 -m pytest tests/ -q && ../../../.venv/bin/python3 -m mypy src/
+cd plugins/vad/host && ../../../.venv/bin/python3 -m pytest tests/ -q
 ```
 
 Typically `service/inference_servicer.py` or `service/vad_servicer.py`. If the change adds
@@ -129,9 +129,9 @@ its tests.
 
 ### 7. Update the clients
 
-- `client-cli/speechmux_cli/client/grpc_client.py` and the `commands/` that expose the
+- `clients/cli/speechmux_cli/client/grpc_client.py` and the `commands/` that expose the
   option.
-- `client-web`: `web/lib/speechmux-ws.ts` and `api/speechmux_api/ws_proxy.py` if the
+- `clients/web`: `web/lib/speechmux-ws.ts` and `api/speechmux_api/ws_proxy.py` if the
   WebSocket JSON shape changes. The WebSocket schema is defined in Go
   (`websocket_handler.go`), not in the proto — keep the two in step by hand.
 
@@ -156,10 +156,10 @@ view.
 cd proto && buf lint && make generate
 cd proto && buf breaking --against '../.git#branch=main,subdir=proto'   # what CI runs on PRs
 cd core  && go build ./... && go test ./...
-cd plugin-stt && ../.venv/bin/python3 -m pytest tests/ -q
-cd plugin-vad && ../.venv/bin/python3 -m pytest tests/ -q
-cd client-cli && ../.venv/bin/python3 -m pytest tests/ -q
-cd client-web/web && npx tsc --noEmit
+cd plugins/stt/host && ../../../.venv/bin/python3 -m pytest tests/ -q
+cd plugins/vad/host && ../../../.venv/bin/python3 -m pytest tests/ -q
+cd clients/cli && ../../.venv/bin/python3 -m pytest tests/ -q
+cd clients/web/web && npx tsc --noEmit
 ```
 
 Then end to end: `make up` and a real transcription through both the CLI and the web client.

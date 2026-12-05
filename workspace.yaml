@@ -11,7 +11,7 @@ profiles:
         - "-m"
         - "speechmux_plugin_vad.main"
         - "--config"
-        - "plugin-vad/config/vad.yaml"       # Socket path and engine configured inside this file.
+        - "plugins/vad/host/config/vad.yaml"       # Socket path and engine configured inside this file.
       working_directory: "."                 # Workspace root — where .venv lives.
       restart: on-failure                    # Restart policy: always | on-failure | never.
       startup_delay_ms: 500                  # Wait (ms) before launching the next process.
@@ -23,7 +23,7 @@ profiles:
         - "-m"
         - "speechmux_plugin_stt.main"
         - "--config"
-        - "plugin-stt/config/inference-onnx.yaml"  # Socket path and engine configured inside this file.
+        - "plugins/stt/host/config/inference-onnx.yaml"  # Socket path and engine configured inside this file.
       working_directory: "."
       restart: on-failure
       startup_delay_ms: 0                    # Starts after VAD delay above has elapsed.
@@ -34,7 +34,7 @@ profiles:
         - "-m"
         - "speechmux_plugin_stt.main"
         - "--config"
-        - "plugin-stt/config/inference-mlx.yaml"   # Socket path and engine configured inside this file.
+        - "plugins/stt/host/config/inference-mlx.yaml"   # Socket path and engine configured inside this file.
       working_directory: "."
       restart: on-failure
       startup_delay_ms: 0
