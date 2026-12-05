@@ -1,5 +1,5 @@
 # STT Inference Plugin configuration — mlx-whisper engine (Apple Silicon)
-# Start with: python -m speechmux_plugin_stt.main --config plugin-stt/config/inference-mlx.yaml
+# Start with: python -m speechmux_plugin_stt.main --config plugins/stt/host/config/inference-mlx.yaml
 
 server:
   socket: /tmp/speechmux/stt-mlx.sock  # UDS path this plugin process listens on. Must match plugins.yaml endpoint socket.

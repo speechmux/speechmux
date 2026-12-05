@@ -20,6 +20,10 @@ DOCKER_PROFILE ?= sherpa faster-whisper
 # Expands to: --profile sherpa --profile faster-whisper (evaluated lazily so overrides work).
 _DOCKER_PROFILE_FLAGS = $(foreach p,$(DOCKER_PROFILE),--profile $(p))
 
+# Engine adapters: every directory under plugins/vad/ and plugins/stt/ except the host
+# framework itself. A new engine directory is picked up by setup and test automatically.
+ENGINE_DIRS = $(filter-out %/host,$(patsubst %/,%,$(wildcard plugins/vad/*/ plugins/stt/*/)))
+
 .PHONY: setup proto build \
         up down status logs \
         test \
@@ -36,13 +40,13 @@ setup:
 		> proto/gen/python/pyproject.toml; \
 	fi
 	$(UV) pip install --python $(PYTHON) -e "proto/gen/python"
-	@if [ -d plugin-vad ]; then $(UV) pip install --python $(PYTHON) -e "plugin-vad[dev]"; fi
-	@if [ -d plugin-stt ]; then $(UV) pip install --python $(PYTHON) -e "plugin-stt[dev]"; fi
-	@for d in plugin-vad-* plugin-stt-*; do \
-		if [ -d "$$d" ]; then $(UV) pip install --python $(PYTHON) -e "$$d[dev]"; fi; \
+	@if [ -d plugins/vad/host ]; then $(UV) pip install --python $(PYTHON) -e "plugins/vad/host[dev]"; fi
+	@if [ -d plugins/stt/host ]; then $(UV) pip install --python $(PYTHON) -e "plugins/stt/host[dev]"; fi
+	@for d in $(ENGINE_DIRS); do \
+		$(UV) pip install --python $(PYTHON) -e "$$d[dev]"; \
 	done
-	@if [ -d client-cli ]; then $(UV) pip install --python $(PYTHON) -e "client-cli[dev]"; fi
-	@if [ -d client-web/api ]; then $(UV) pip install --python $(PYTHON) -e "client-web/api[dev]"; fi
+	@if [ -d clients/cli ]; then $(UV) pip install --python $(PYTHON) -e "clients/cli[dev]"; fi
+	@if [ -d clients/web/api ]; then $(UV) pip install --python $(PYTHON) -e "clients/web/api[dev]"; fi
 
 proto:
 	cd proto && make generate
@@ -80,12 +84,12 @@ logs:
 test:
 	@if [ -d proto ]; then cd proto && make generate; fi
 	@if [ -d core ]; then cd core && $(GO) test ./...; fi
-	@if [ -d plugin-vad ]; then (cd plugin-vad && $(PYTHON) -m pytest tests/) || exit 1; fi
-	@if [ -d plugin-stt ]; then (cd plugin-stt && $(PYTHON) -m pytest tests/) || exit 1; fi
-	@for d in plugin-vad-* plugin-stt-*; do \
-		if [ -d "$$d" ]; then (cd "$$d" && $(PYTHON) -m pytest tests/) || exit 1; fi; \
+	@if [ -d plugins/vad/host ]; then (cd plugins/vad/host && $(PYTHON) -m pytest tests/) || exit 1; fi
+	@if [ -d plugins/stt/host ]; then (cd plugins/stt/host && $(PYTHON) -m pytest tests/) || exit 1; fi
+	@for d in $(ENGINE_DIRS); do \
+		(cd "$$d" && $(PYTHON) -m pytest tests/) || exit 1; \
 	done
-	@if [ -d client-cli ]; then (cd client-cli && $(PYTHON) -m pytest tests/) || exit 1; fi
+	@if [ -d clients/cli ]; then (cd clients/cli && $(PYTHON) -m pytest tests/) || exit 1; fi
 
 # ── Docker ────────────────────────────────────────────────────────────────────
 

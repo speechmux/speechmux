@@ -1,6 +1,6 @@
 # ENGINE.md — faster-whisper
 
-Engine-specific rules for `plugin-stt-faster-whisper`. Common rules for every STT engine
+Engine-specific rules for `plugins/stt/faster-whisper`. Common rules for every STT engine
 adapter are in `AGENTS.md` beside this file.
 
 ---
@@ -8,7 +8,7 @@ adapter are in `AGENTS.md` beside this file.
 ## Role
 
 Wraps `faster-whisper`, the CTranslate2 port of Whisper. **CPU anywhere, CUDA where a GPU
-exists** — the portable Whisper option, in contrast to `plugin-stt-mlx-whisper`. It is a
+exists** — the portable Whisper option, in contrast to `plugins/stt/mlx-whisper`. It is a
 **batch** engine (`InferenceEngine`).
 
 ## Entry point and names
@@ -21,7 +21,7 @@ exists** — the portable Whisper option, in contrast to `plugin-stt-mlx-whisper
 | Config file | `config/inference-faster-whisper.yaml` in **this** directory; Docker: `deploy/docker/inference-faster-whisper-docker.yaml` |
 
 This is the one Whisper engine that ships its own config file rather than using one in
-`plugin-stt/config/`.
+`plugins/stt/host/config/`.
 
 ## Declared capabilities
 
@@ -73,9 +73,9 @@ needed. The Compose health check allows a 90 s `start_period` for that.
 runs on CPU.
 
 - Build context is the **workspace root**, not this directory — the Dockerfile needs
-  `proto/` and `plugin-stt/`.
-- It reuses `plugin-stt/uv.lock` instead of carrying its own lockfile, and copies
-  `plugin-stt` to `/tmp/plugin-stt` so the `[tool.uv.sources]` path reference in
+  `proto/` and `plugins/stt/host/`.
+- It reuses `plugins/stt/host/uv.lock` instead of carrying its own lockfile, and copies
+  `plugins/stt/host` to `/tmp/stt/host` (beside `/tmp/stt/faster-whisper`) so the `[tool.uv.sources]` path reference in
   `pyproject.toml` resolves. Changing the layout means changing both files.
 
 ## Test suite status

@@ -293,7 +293,7 @@ openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 \
   -addext "subjectAltName=IP:127.0.0.1,DNS:localhost"
 ```
 
-**Browser-trusted (mkcert)** — recommended for `client-web` since `getUserMedia` requires trusted HTTPS:
+**Browser-trusted (mkcert)** — recommended for `clients/web` since `getUserMedia` requires trusted HTTPS:
 
 ```bash
 brew install mkcert

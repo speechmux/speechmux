@@ -33,17 +33,25 @@ One repository holds every first-party component, plus the glue that ties them t
 
 ```
 speechmux/
-├── proto/                     ← .proto files + generated Go and Python code
-├── core/                      ← Go Core server and `ctl` supervisor
-├── plugin-vad/                ← VAD plugin host framework
-├── plugin-vad-silero/         ← Silero VAD engine
-├── plugin-stt/                ← STT plugin host framework
-├── plugin-stt-sherpa-onnx/    ← sherpa-onnx streaming engine
-├── plugin-stt-mlx-whisper/    ← mlx-whisper batch engine
-├── plugin-stt-faster-whisper/ ← faster-whisper batch engine
-├── client-web/                ← Next.js frontend + FastAPI WS proxy
-└── client-cli/                ← Python CLI client
+├── proto/                 ← .proto files + generated Go and Python code
+├── core/                  ← Go Core server and `ctl` supervisor
+├── plugins/
+│   ├── vad/
+│   │   ├── host/          ← VAD plugin host framework (`speechmux-plugin-vad`)
+│   │   └── silero/        ← Silero VAD engine
+│   └── stt/
+│       ├── host/          ← STT plugin host framework (`speechmux-plugin-stt`)
+│       ├── sherpa-onnx/   ← sherpa-onnx streaming engine
+│       ├── mlx-whisper/   ← mlx-whisper batch engine
+│       └── faster-whisper/ ← faster-whisper batch engine
+└── clients/
+    ├── web/               ← Next.js frontend + FastAPI WS proxy
+    └── cli/               ← Python CLI client
 ```
+
+`plugins/<kind>/host/` is the process that loads and runs an engine; every other directory
+beside it is one engine adapter. The host is a sibling of its engines, not their parent
+([ADR 0016](docs/decisions/0016-plugins-and-clients-directories.md)).
 
 Each component keeps its own build definition (`go.mod`, `pyproject.toml`,
 `package.json`), its own `Makefile` and its own tests. They were separate repositories
@@ -60,9 +68,9 @@ until [ADR 0015](docs/decisions/0015-monorepo.md) and were imported with their h
 
 Every component that has an `AGENTS.md` also has a one-line `CLAUDE.md` containing
 `@AGENTS.md`, so Claude Code imports the same rules. `core/` has its own `AGENTS.md` with Core-specific invariants, test
-conventions and the package map. Each `plugin-*` directory has one too. The two host frameworks (`plugin-vad`,
-`plugin-stt`) have hand-written ones. Every **engine** directory (`plugin-vad-*`, `plugin-stt-*`)
-carries a byte-identical `AGENTS.md` copied from `plugin-{vad,stt}/templates/AGENTS.md`,
+conventions and the package map. Each directory under `plugins/vad/` and `plugins/stt/` has one too. The two host frameworks (`plugins/vad/host`,
+`plugins/stt/host`) have hand-written ones. Every **engine** directory (`plugins/vad/<impl>`, `plugins/stt/<impl>`)
+carries a byte-identical `AGENTS.md` copied from `plugins/{vad,stt}/host/templates/AGENTS.md`,
 and puts everything engine-specific in `ENGINE.md` beside it. Read the root file, then the
 plugin's `AGENTS.md`, then `ENGINE.md` when working there.
 
@@ -106,8 +114,8 @@ docs/test-only task you can install just the light packages instead:
 
 ```bash
 uv venv --python 3.13 .venv
-uv pip install --python .venv/bin/python3 -e proto/gen/python -e "plugin-vad[dev]" -e "plugin-stt[dev]" -e "client-cli[dev]" numpy
-uv pip install --python .venv/bin/python3 --no-deps -e plugin-stt-sherpa-onnx -e plugin-stt-mlx-whisper -e plugin-stt-faster-whisper -e plugin-vad-silero
+uv pip install --python .venv/bin/python3 -e proto/gen/python -e "plugins/vad/host[dev]" -e "plugins/stt/host[dev]" -e "clients/cli[dev]" numpy
+uv pip install --python .venv/bin/python3 --no-deps -e plugins/stt/sherpa-onnx -e plugins/stt/mlx-whisper -e plugins/stt/faster-whisper -e plugins/vad/silero
 ```
 
 ### Build
@@ -115,19 +123,19 @@ uv pip install --python .venv/bin/python3 --no-deps -e plugin-stt-sherpa-onnx -e
 ```bash
 make build          # core/bin/speechmux-core (Go)
 make proto          # regenerate Go + Python stubs, then reinstall the Python package
-cd client-web/web && npm ci
+cd clients/web/web && npm ci
 ```
 
 ### Test
 
 ```bash
-make test                                   # Go tests + pytest for every plugin and client-cli
+make test                                   # Go tests + pytest for every plugin and clients/cli
 cd core && go test ./...                    # Go only (add -race for the full check)
-cd <plugin-dir> && ../.venv/bin/python3 -m pytest tests/ -q
-cd client-web/web && npm test               # Vitest unit tests for lib/ (not part of `make test`)
+cd <plugin-dir> && ../../../.venv/bin/python3 -m pytest tests/ -q
+cd clients/web/web && npm test               # Vitest unit tests for lib/ (not part of `make test`)
 ```
 
-`make test` currently **hangs** in `plugin-stt-sherpa-onnx`. See
+`make test` currently **hangs** in `plugins/stt/sherpa-onnx`. See
 [docs/development/testing.md](docs/development/testing.md#known-issues) before running it.
 
 Unit suites do not exercise Core + plugins + clients together. For any change to Core, a
@@ -139,9 +147,9 @@ plugin, a client or `deploy/`, also run the `e2e-test` skill against a running s
 cd core && go vet ./...                     # passes
 cd core && gofmt -l .                       # 29 pre-existing findings; do not mass-reformat
 cd proto && buf lint                        # passes
-cd <python-plugin> && ../.venv/bin/python3 -m ruff check src/
-cd <python-plugin> && ../.venv/bin/python3 -m mypy src/
-cd client-web/web && npx tsc --noEmit && npm run lint
+cd <python-plugin> && ../../../.venv/bin/python3 -m ruff check src/
+cd <python-plugin> && ../../../.venv/bin/python3 -m mypy src/
+cd clients/web/web && npx tsc --noEmit && npm run lint
 ```
 
 Pre-existing lint/typecheck findings are catalogued in
@@ -256,8 +264,8 @@ Never hand-edit:
 | `proto/gen/python/stt_proto/**` | `cd proto && make generate-python` |
 | `proto/gen/python/pyproject.toml` | written by `make setup` if absent |
 | `core/bin/**` | `make build` |
-| `client-web/web/package-lock.json`, `*/uv.lock` | the package manager |
-| `client-web/web/next-env.d.ts` | Next.js |
+| `clients/web/web/package-lock.json`, `*/uv.lock` | the package manager |
+| `clients/web/web/next-env.d.ts` | Next.js |
 
 To change generated protobuf code, edit the `.proto` and regenerate. Regenerating with a
 different `protoc`/`grpcio-tools` version produces large unrelated diffs — check the diff
@@ -271,11 +279,11 @@ Do not edit `/tmp/speechmux/` state (PID files, logs) by hand; use `make down`.
 
 The plugin system has two layers:
 
-- **Host frameworks** — `plugin-vad`, `plugin-stt`. They own the gRPC servicer, the
+- **Host frameworks** — `plugins/vad/host`, `plugins/stt/host`. They own the gRPC servicer, the
   `--config` YAML loader, the concurrency semaphore, `HealthCheck`, `GetCapabilities` and
   the engine `Protocol` definitions. Changing these affects every engine.
-- **Engine adapters** — `plugin-vad-silero`, `plugin-stt-mlx-whisper`,
-  `plugin-stt-faster-whisper`, `plugin-stt-sherpa-onnx`. Each is a thin package that
+- **Engine adapters** — `plugins/vad/silero`, `plugins/stt/mlx-whisper`,
+  `plugins/stt/faster-whisper`, `plugins/stt/sherpa-onnx`. Each is a thin package that
   implements one Protocol and registers itself through a Python entry point.
 
 Rules:
@@ -293,7 +301,7 @@ Rules:
    `deploy/docker/plugins-docker.yaml`), and a `workspace.yaml` profile. The
    `add-engine-plugin` skill walks all of them.
 5. Engines all share one `AGENTS.md`, owned by the host framework at
-   `plugin-{vad,stt}/templates/AGENTS.md`. Never edit the copy in an engine directory —
+   `plugins/{vad,stt}/host/templates/AGENTS.md`. Never edit the copy in an engine directory —
    change the template and re-copy it everywhere. Engine-specific rules go in that engine's
    `ENGINE.md`.
 6. Follow the plugin's own `AGENTS.md` and `ENGINE.md` for plugin-specific rules.

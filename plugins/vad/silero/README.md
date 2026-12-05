@@ -1,4 +1,4 @@
-# speechmux/plugin-vad-silero
+# speechmux-plugin-vad-silero
 
 Silero VAD engine plugin for SpeechMux. Depends on `speechmux-plugin-vad` for the `VADEngine` Protocol. `SileroVADEngine` inherits from `VADEngine` and is registered via `entry_points` so the base server discovers it automatically when `server.engine: silero` is set in the config YAML.
 
@@ -30,16 +30,16 @@ pip install -e ".[dev]"
 
 ## Run
 
-Run from the workspace root (the config file lives in `plugin-vad/config/`):
+Run from the workspace root (the config file lives in `plugins/vad/host/config/`):
 
 ```bash
-python -m speechmux_plugin_vad.main --config plugin-vad/config/vad.yaml
+python -m speechmux_plugin_vad.main --config plugins/vad/host/config/vad.yaml
 ```
 
-Or from the `plugin-vad/` directory:
+Or from the `plugins/vad/host/` directory:
 
 ```bash
-cd ../plugin-vad
+cd ../host
 python -m speechmux_plugin_vad.main --config config/vad.yaml
 ```
 

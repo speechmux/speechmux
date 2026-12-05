@@ -48,9 +48,9 @@ engine:
       default_language: ko  # BCP-47 fallback when session language_code is absent or unsupported.
       languages:
         ko:
-          encoder: plugin-stt-sherpa-onnx/models/ko-streaming/encoder-epoch-99-avg-1.int8.onnx  # Relative to workspace root.
-          decoder: plugin-stt-sherpa-onnx/models/ko-streaming/decoder-epoch-99-avg-1.int8.onnx
-          joiner:  plugin-stt-sherpa-onnx/models/ko-streaming/joiner-epoch-99-avg-1.int8.onnx
-          tokens:  plugin-stt-sherpa-onnx/models/ko-streaming/tokens.txt
+          encoder: plugins/stt/sherpa-onnx/models/ko-streaming/encoder-epoch-99-avg-1.int8.onnx  # Relative to workspace root.
+          decoder: plugins/stt/sherpa-onnx/models/ko-streaming/decoder-epoch-99-avg-1.int8.onnx
+          joiner:  plugins/stt/sherpa-onnx/models/ko-streaming/joiner-epoch-99-avg-1.int8.onnx
+          tokens:  plugins/stt/sherpa-onnx/models/ko-streaming/tokens.txt
         # en/ja: Zipformer2-streaming models not yet downloaded. Add entries once
         #        sherpa-onnx streaming checkpoints are available for those languages.

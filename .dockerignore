@@ -13,7 +13,7 @@ node_modules/
 **/.next/
 
 # Model files (large; mounted as volumes at runtime)
-plugin-stt-sherpa-onnx/models/
+plugins/stt/sherpa-onnx/models/
 models/
 
 # Runtime state and logs

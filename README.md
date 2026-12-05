@@ -113,24 +113,24 @@ files and tests.
 
 | Directory | Language | Role |
 |-----------|----------|------|
-| [`plugin-vad`](plugin-vad/) | Python | VAD plugin base (servicer, VADEngine Protocol, Dummy engine) |
-| [`plugin-vad-silero`](plugin-vad-silero/) | Python | Silero VAD engine |
+| [`plugins/vad/host`](plugins/vad/host/) | Python | VAD plugin base (servicer, VADEngine Protocol, Dummy engine) |
+| [`plugins/vad/silero`](plugins/vad/silero/) | Python | Silero VAD engine |
 
 ### STT Plugins
 
 | Directory | Language | Role |
 |-----------|----------|------|
-| [`plugin-stt`](plugin-stt/) | Python | STT plugin base (servicer, InferenceEngine + StreamingInferenceEngine Protocols, Dummy engine) |
-| [`plugin-stt-sherpa-onnx`](plugin-stt-sherpa-onnx/) | Python | sherpa-onnx Zipformer streaming engine (CPU/ARM, any language) |
-| [`plugin-stt-mlx-whisper`](plugin-stt-mlx-whisper/) | Python | mlx-whisper batch engine (MLX, Apple Silicon) |
-| [`plugin-stt-faster-whisper`](plugin-stt-faster-whisper/) | Python | faster-whisper batch engine (CTranslate2, CPU/CUDA) |
+| [`plugins/stt/host`](plugins/stt/host/) | Python | STT plugin base (servicer, InferenceEngine + StreamingInferenceEngine Protocols, Dummy engine) |
+| [`plugins/stt/sherpa-onnx`](plugins/stt/sherpa-onnx/) | Python | sherpa-onnx Zipformer streaming engine (CPU/ARM, any language) |
+| [`plugins/stt/mlx-whisper`](plugins/stt/mlx-whisper/) | Python | mlx-whisper batch engine (MLX, Apple Silicon) |
+| [`plugins/stt/faster-whisper`](plugins/stt/faster-whisper/) | Python | faster-whisper batch engine (CTranslate2, CPU/CUDA) |
 
 ### Clients
 
 | Directory | Language | Role |
 |-----------|----------|------|
-| [`client-web`](client-web/) | TS/Python | Next.js 15 frontend + FastAPI WebSocket proxy |
-| [`client-cli`](client-cli/) | Python | CLI client (file, batch, microphone) |
+| [`clients/web`](clients/web/) | TS/Python | Next.js 15 frontend + FastAPI WebSocket proxy |
+| [`clients/cli`](clients/cli/) | Python | CLI client (file, batch, microphone) |
 
 ## Quick Start
 
@@ -139,7 +139,7 @@ files and tests.
 - Go 1.25+
 - Python 3.13+
 - [uv](https://docs.astral.sh/uv/) package manager
-- Node.js 22+ (for `client-web` only)
+- Node.js 22+ (for `clients/web` only)
 - Docker + Docker Compose (for Docker deployment)
 
 ### Clone
@@ -155,7 +155,7 @@ cd speechmux
 make setup    # creates .venv (Python 3.13) + installs every plugin and client
 
 # Web client frontend — Node side needs a separate install
-cd client-web/web && npm install && cd ../..
+cd clients/web/web && npm install && cd ../..
 ```
 
 ### Build
@@ -178,8 +178,8 @@ make logs     # tail all logs
 To run components manually instead:
 
 ```bash
-.venv/bin/python3 -m speechmux_plugin_vad.main --config plugin-vad/config/vad.yaml &
-.venv/bin/python3 -m speechmux_plugin_stt.main --config plugin-stt/config/inference-onnx.yaml &
+.venv/bin/python3 -m speechmux_plugin_vad.main --config plugins/vad/host/config/vad.yaml &
+.venv/bin/python3 -m speechmux_plugin_stt.main --config plugins/stt/host/config/inference-onnx.yaml &
 core/bin/speechmux-core --config core/config/core.yaml --plugins core/config/plugins.yaml
 ```
 
@@ -203,10 +203,10 @@ make docker-build DOCKER_PROFILE=faster-whisper
 make docker-up    DOCKER_PROFILE=faster-whisper
 ```
 
-Models are mounted read-only from `MODELS_DIR` (default: `./plugin-stt-sherpa-onnx/models`). Expected layout:
+Models are mounted read-only from `MODELS_DIR` (default: `./plugins/stt/sherpa-onnx/models`). Expected layout:
 
 ```
-plugin-stt-sherpa-onnx/models/
+plugins/stt/sherpa-onnx/models/
   ko-streaming/
     encoder-epoch-99-avg-1.int8.onnx
     decoder-epoch-99-avg-1.int8.onnx
@@ -242,8 +242,8 @@ All configuration is YAML-based. Every variable has an inline comment explaining
 | `core/config/core.yaml` | Server ports, session limits, stream pipeline tuning, auth, TLS, OTel |
 | `core/config/plugins.yaml` | VAD/inference plugin endpoints (`socket` for UDS), routing mode, health check intervals |
 | `core/config/workspace.yaml` | Process list for `speechmux-core ctl` (command, args, working_directory, restart policy) |
-| `plugin-vad/config/vad.yaml` | VAD socket, engine, log level, concurrency, Silero thresholds |
-| `plugin-stt/config/inference-onnx.yaml` | STT socket, sherpa-onnx Zipformer config (model paths, language routing) |
+| `plugins/vad/host/config/vad.yaml` | VAD socket, engine, log level, concurrency, Silero thresholds |
+| `plugins/stt/host/config/inference-onnx.yaml` | STT socket, sherpa-onnx Zipformer config (model paths, language routing) |
 
 ### Docker
 
@@ -334,7 +334,7 @@ Plugin errors (`PluginErrorCode`) are translated to Core `ERR####` codes at the 
 ## Testing
 
 ```bash
-make test    # Go tests + pytest for every plugin-* and client-cli
+make test    # Go tests + pytest for every plugin and clients/cli
 ```
 
 Or run each suite directly (`PY=$PWD/.venv/bin/python3`):
@@ -342,19 +342,19 @@ Or run each suite directly (`PY=$PWD/.venv/bin/python3`):
 ```bash
 cd core && go test ./...                      # add -race for concurrency changes
 
-cd plugin-vad  && $PY -m pytest tests/ -q     # 11 passing
-cd plugin-stt  && $PY -m pytest tests/ -q     # 38 passing
-cd plugin-stt-mlx-whisper    && $PY -m pytest tests/ -q
-cd plugin-stt-faster-whisper && $PY -m pytest tests/ -q
-cd client-cli  && $PY -m pytest tests/ -q     # 29 passing
+cd plugins/vad/host  && $PY -m pytest tests/ -q     # 11 passing
+cd plugins/stt/host  && $PY -m pytest tests/ -q     # 38 passing
+cd plugins/stt/mlx-whisper    && $PY -m pytest tests/ -q
+cd plugins/stt/faster-whisper && $PY -m pytest tests/ -q
+cd clients/cli  && $PY -m pytest tests/ -q     # 29 passing
 
-cd client-web/web && npx tsc --noEmit && npm run lint
+cd clients/web/web && npx tsc --noEmit && npm run lint
 ```
 
 Every plugin test suite mocks its ML runtime, so no model weights are required —
-`plugin-vad-silero` is the exception and needs a real `torch` install.
+`plugins/vad/silero` is the exception and needs a real `torch` install.
 
-> **`make test` currently hangs** in `plugin-stt-sherpa-onnx`, and a few suites have
+> **`make test` currently hangs** in `plugins/stt/sherpa-onnx`, and a few suites have
 > pre-existing lint/typecheck failures. The exact status of every command, and the fixes,
 > are in [docs/development/testing.md](docs/development/testing.md#known-issues).
 
@@ -375,8 +375,8 @@ Every plugin test suite mocks its ML runtime, so no model weights are required �
 | [docs/plans/roadmap.md](docs/plans/roadmap.md) | What is not built yet |
 
 Contributing with an AI agent? Start at [AGENTS.md](AGENTS.md) (`CLAUDE.md` just
-imports it). Repeatable workflows live in [.codex/skills/](.codex/skills/), and `core/` and each `plugin-*`
-directory carry their own `AGENTS.md`.
+imports it). Repeatable workflows live in [.codex/skills/](.codex/skills/), and `core/` and each
+plugin directory carry their own `AGENTS.md`.
 
 ## License
 

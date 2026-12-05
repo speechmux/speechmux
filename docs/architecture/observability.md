@@ -130,8 +130,8 @@ and re-fetches capabilities from endpoints still reporting `STREAMING_MODE_UNSPE
 
 `core/tools/loadtest` is a client-side driver that reports latency percentiles, complementing
 the server-side histograms. Build it with `cd core && make loadtest`. Point it at Core
-running the dummy VAD and dummy STT engines (`plugin-vad/config/vad-dummy.yaml`,
-`plugin-stt/config/inference-dummy.yaml`, `core/config/plugins-dummy.yaml`), which simulate
+running the dummy VAD and dummy STT engines (`plugins/vad/host/config/vad-dummy.yaml`,
+`plugins/stt/host/config/inference-dummy.yaml`, `core/config/plugins-dummy.yaml`), which simulate
 configurable latency with no model weights.
 
 The `make loadtest` target's help text still references a `run-dummy` target that the

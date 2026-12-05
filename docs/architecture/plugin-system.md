@@ -3,14 +3,14 @@
 Speech models run outside Core, in Python processes that speak gRPC. This document
 describes the two layers of that system and how a new engine is plugged in.
 
-Source: `plugin-vad/`, `plugin-stt/`, `plugin-vad-silero/`, `plugin-stt-*/`,
+Source: `plugins/vad/host/`, `plugins/stt/host/`, `plugins/vad/silero/`, `plugins/stt/<impl>/`,
 `core/internal/plugin/`.
 
 ---
 
 ## Two layers
 
-**Host framework** — `plugin-vad` and `plugin-stt`. One per plugin *kind*. Owns:
+**Host framework** — `plugins/vad/host` and `plugins/stt/host`. One per plugin *kind*. Owns:
 
 - the `main.py` entry point (`python -m speechmux_plugin_{vad,stt}.main --config <yaml>`),
 - YAML loading and validation,
@@ -18,8 +18,8 @@ Source: `plugin-vad/`, `plugin-stt/`, `plugin-vad-silero/`, `plugin-stt-*/`,
 - the concurrency semaphore and thread-pool sizing,
 - the engine `Protocol` definitions and the entry-point registry.
 
-**Engine adapter** — `plugin-vad-silero`, `plugin-stt-mlx-whisper`,
-`plugin-stt-faster-whisper`, `plugin-stt-sherpa-onnx`. One per model runtime. A thin
+**Engine adapter** — `plugins/vad/silero`, `plugins/stt/mlx-whisper`,
+`plugins/stt/faster-whisper`, `plugins/stt/sherpa-onnx`. One per model runtime. A thin
 package that implements one Protocol and registers itself. It contains no gRPC code, no
 server, and no config file loading of its own.
 
@@ -33,15 +33,15 @@ This split is why adding an engine never touches Core or the wire protocol
 Engines are found through Python entry points. There is no registry file to edit.
 
 ```toml
-# plugin-stt-<impl>/pyproject.toml
+# plugins/stt/<impl>/pyproject.toml
 [project.entry-points."speechmux.stt_engine"]
 my_engine = "speechmux_plugin_stt_my_engine.engine:MyEngine"
 ```
 
 | Plugin kind | Entry-point group | Registry |
 |-------------|-------------------|----------|
-| VAD | `speechmux.vad_engine` | `plugin-vad/src/speechmux_plugin_vad/engine/registry.py` |
-| STT | `speechmux.stt_engine` | `plugin-stt/src/speechmux_plugin_stt/engine/registry.py` |
+| VAD | `speechmux.vad_engine` | `plugins/vad/host/src/speechmux_plugin_vad/engine/registry.py` |
+| STT | `speechmux.stt_engine` | `plugins/stt/host/src/speechmux_plugin_stt/engine/registry.py` |
 
 `get_engine(name, config)` looks the name up in the group, and — if the class exposes a
 `from_config(cls, config)` classmethod — constructs it from the `engine.<name>` section of
@@ -59,7 +59,7 @@ from the file.
 Protocols are `@runtime_checkable`, and identity attributes are **class attributes, not
 methods** — the servicer reads them directly to build `GetCapabilities`.
 
-### `VADEngine` — `plugin-vad/src/speechmux_plugin_vad/engine/base.py`
+### `VADEngine` — `plugins/vad/host/src/speechmux_plugin_vad/engine/base.py`
 
 ```python
 model_name: str
@@ -75,7 +75,7 @@ The engine is stateless with respect to sessions: one instance serves many concu
 streams, and all mutable state lives in the opaque object returned by
 `create_session_state`. `process_frame` returns `(is_speech, speech_probability, chunk_rms)`.
 
-### `InferenceEngine` (batch) — `plugin-stt/src/speechmux_plugin_stt/engine/base.py`
+### `InferenceEngine` (batch) — `plugins/stt/host/src/speechmux_plugin_stt/engine/base.py`
 
 ```python
 engine_name: str
@@ -188,8 +188,8 @@ Core — see [../api/client-protocol.md](../api/client-protocol.md#http-admin-ap
 Four places change. The [`add-engine-plugin`](../../.codex/skills/add-engine-plugin/SKILL.md)
 skill walks through them:
 
-1. A new `plugin-{stt,vad}-<impl>` directory implementing the Protocol and declaring its entry
-   point. Its `AGENTS.md` is a verbatim copy of `plugin-{stt,vad}/templates/AGENTS.md`;
+1. A new `plugins/{stt,vad}/<impl>` directory implementing the Protocol and declaring its entry
+   point. Its `AGENTS.md` is a verbatim copy of `plugins/{stt,vad}/host/templates/AGENTS.md`;
    engine-specific rules go in `ENGINE.md`, started from `templates/ENGINE.md`.
 2. An `engine.<name>:` section in the host plugin's `config/*.yaml` with a socket/address
    and every key commented.

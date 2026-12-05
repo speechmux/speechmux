@@ -1,11 +1,11 @@
-# AGENTS.md — plugin-stt
+# AGENTS.md — plugins/stt/host
 
 STT plugin **host framework**. Assumes the repository root `AGENTS.md`; only what is
 specific to this package is here.
 
-Root instructions: `../AGENTS.md` · Architecture:
-`../docs/architecture/plugin-system.md` · Wire contract:
-`../docs/api/plugin-protocol.md`
+Root instructions: `../../../AGENTS.md` · Architecture:
+`../../../docs/architecture/plugin-system.md` · Wire contract:
+`../../../docs/api/plugin-protocol.md`
 
 ---
 
@@ -13,9 +13,9 @@ Root instructions: `../AGENTS.md` · Architecture:
 
 The gRPC server, the config loader and the engine contracts for speech recognition. Ships
 no real model — only a `dummy` engine. Actual decoding lives in engine adapter packages
-(`plugin-stt-sherpa-onnx`, `plugin-stt-mlx-whisper`, `plugin-stt-faster-whisper`).
+(`plugins/stt/sherpa-onnx`, `plugins/stt/mlx-whisper`, `plugins/stt/faster-whisper`).
 
-Unlike `plugin-vad`, this package serves **two** engine contracts from one servicer, and it is
+Unlike `plugins/vad/host`, this package serves **two** engine contracts from one servicer, and it is
 what tells Core which decode path a session takes.
 
 ## Two engine contracts
@@ -29,7 +29,7 @@ what tells Core which decode path a session takes.
 `isinstance(engine, StreamingInferenceEngine)` and caches the result in `self._is_streaming`.
 That one line determines which branch `GetCapabilities` takes, which in turn determines
 whether Core builds a `batchDecodeEngine` or a `streamingDecodeEngine` for every session
-(`../docs/decisions/0007-runtime-capability-discovery.md`). Get it wrong and Core opens a
+(`../../../docs/decisions/0007-runtime-capability-discovery.md`). Get it wrong and Core opens a
 `TranscribeStream` nothing serves, or sends unary requests to a streaming-only engine.
 
 ## Boundary with Core
@@ -42,12 +42,12 @@ whether Core builds a `batchDecodeEngine` or a `streamingDecodeEngine` for every
   `StreamControl`.
 - `StreamStartConfig.endpointing_source` must be honoured by the engine: in `CORE` mode it
   finalizes **only** on `KIND_FINALIZE_UTTERANCE`
-  (`../docs/decisions/0014-endpointing-source.md`).
+  (`../../../docs/decisions/0014-endpointing-source.md`).
 
 ## Entry point
 
 ```bash
-python -m speechmux_plugin_stt.main --config plugin-stt/config/inference-onnx.yaml
+python -m speechmux_plugin_stt.main --config plugins/stt/host/config/inference-onnx.yaml
 ```
 
 `--config` is the **only** CLI flag. Do not add others.
@@ -62,14 +62,14 @@ python -m speechmux_plugin_stt.main --config plugin-stt/config/inference-onnx.ya
 | `src/speechmux_plugin_stt/engine/registry.py` | Entry-point lookup (`speechmux.stt_engine`) |
 | `src/speechmux_plugin_stt/engine/dummy.py` | No-model engine for load testing |
 | `config/inference-*.yaml` | Reference configs, one per engine |
-| `templates/AGENTS.md` | **Canonical `AGENTS.md` for every `plugin-stt-*` engine** — copied verbatim into each |
+| `templates/AGENTS.md` | **Canonical `AGENTS.md` for every engine under `plugins/stt/`** — copied verbatim into each |
 | `templates/ENGINE.md` | Skeleton for an engine's engine-specific document |
 
 `engine/base.py` is a published API. Engine packages import it by path.
 
 ## Engines share one `AGENTS.md`, owned here
 
-Every `plugin-stt-*` directory carries a byte-identical `AGENTS.md` copied from
+Every engine directory beside this one (`plugins/stt/<impl>/`) carries a byte-identical `AGENTS.md` copied from
 `templates/AGENTS.md`, plus its own `ENGINE.md` for engine-specific rules, plus a
 `CLAUDE.md` containing only `@AGENTS.md`. A new engine author copies both templates, adds
 that one-line file, and fills in `ENGINE.md` only.
@@ -78,7 +78,7 @@ When you change `templates/AGENTS.md`, re-copy it into **every** engine director
 piece of work, and verify with:
 
 ```bash
-for d in ../plugin-stt-*/; do cmp -s templates/AGENTS.md "$d/AGENTS.md" || echo "DRIFT: $d"; done
+for d in ../*/; do [ "$d" = ../host/ ] || cmp -s templates/AGENTS.md "$d/AGENTS.md" || echo "DRIFT: $d"; done
 ```
 
 Never put something engine-specific in the template, and never put a common rule in an
@@ -92,12 +92,12 @@ A file may contain sections for engines that are not installed — only
 `engine.<server.engine>` is read.
 
 `config/inference-onnx.yaml` currently carries a `torch_whisper:` section for an engine
-that does not exist (`../docs/plans/roadmap.md`).
+that does not exist (`../../../docs/plans/roadmap.md`).
 
 ## Build, test, lint
 
 ```bash
-make install     # uv pip install -e ".[dev]" into ../.venv
+make install     # uv pip install -e ".[dev]" into ../../../.venv
 make test        # pytest tests/ -v          → 38 passing
 make lint        # ruff check src/
 make typecheck   # mypy src/                 → clean
@@ -105,11 +105,11 @@ make run-dummy   # start with config/inference-dummy.yaml
 ```
 
 Known baseline: `make lint` reports 5 findings under ruff 0.16.5 (`RUF012`, `I001`) — the
-pin is `ruff>=0.4` with no upper bound. See `../docs/plans/test-and-lint-gaps.md`.
+pin is `ruff>=0.4` with no upper bound. See `../../../docs/plans/test-and-lint-gaps.md`.
 
 `make typecheck` passes because `pyproject.toml` carries a `[[tool.mypy.overrides]]` block
 setting `ignore_missing_imports` for `grpc.*`, `stt_proto.*` and `google.protobuf.*`.
-Keep it — `plugin-vad` lacks it and fails.
+Keep it — `plugins/vad/host` lacks it and fails.
 
 ## Dependencies
 
@@ -136,7 +136,7 @@ behind occupied worker threads, which Core would read as a dead plugin.
 The semaphore is acquired **non-blocking**; over capacity aborts with `RESOURCE_EXHAUSTED`
 / `PLUGIN_ERROR_CAPACITY_FULL` (→ Core ERR2008) rather than queueing. Queueing here would
 be invisible to Core's `FairDecodeDispatcher`, which exists precisely to control that
-queue (`../docs/decisions/0011-fair-decode-dispatcher.md`).
+queue (`../../../docs/decisions/0011-fair-decode-dispatcher.md`).
 
 `context.abort()` **raises**, so it exits before any `try/finally`. That is why the
 semaphore release is placed deliberately and why the code has `raise RuntimeError(...)`
@@ -178,6 +178,6 @@ When adding a test:
 
 ## Related
 
-- Adding an engine: `../.codex/skills/add-engine-plugin/SKILL.md`
-- Proto changes: `../.codex/skills/change-proto/SKILL.md`
-- Config keys: `../.codex/skills/add-config-option/SKILL.md`
+- Adding an engine: `../../../.codex/skills/add-engine-plugin/SKILL.md`
+- Proto changes: `../../../.codex/skills/change-proto/SKILL.md`
+- Config keys: `../../../.codex/skills/add-config-option/SKILL.md`

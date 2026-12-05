@@ -7,7 +7,7 @@ processes:
       - "-m"
       - "speechmux_plugin_vad.main"
       - "--config"
-      - "plugin-vad/config/vad.yaml"       # Socket path and engine are configured inside this file.
+      - "plugins/vad/host/config/vad.yaml"       # Socket path and engine are configured inside this file.
     working_directory: "."                 # Workspace root — where make is run and .venv lives.
     restart: on-failure                    # Restart policy: always | on-failure | never.
     startup_delay_ms: 500                  # Wait (ms) after this process starts before launching the next one.
@@ -18,7 +18,7 @@ processes:
       - "-m"
       - "speechmux_plugin_stt.main"
       - "--config"
-      - "plugin-stt/config/inference-onnx.yaml"  # Socket path and engine configured inside this file.
+      - "plugins/stt/host/config/inference-onnx.yaml"  # Socket path and engine configured inside this file.
     working_directory: "."                 # Workspace root.
     restart: on-failure
     startup_delay_ms: 0                    # Starts after VAD due to VAD's startup_delay_ms above.

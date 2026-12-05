@@ -1,4 +1,4 @@
-# speechmux/client-web
+# SpeechMux web client
 
 Web client for SpeechMux. A Next.js 15 frontend captures microphone audio or uploaded files and displays live transcriptions. A FastAPI backend proxies WebSocket connections between the browser and Core.
 
@@ -20,7 +20,7 @@ SpeechMux Core (:8091)
 ## Structure
 
 ```
-client-web/
+clients/web/
 ├── web/                          # Next.js 15 frontend
 │   ├── app/
 │   │   ├── layout.tsx            # Root layout + pre-paint theme init
@@ -42,7 +42,7 @@ client-web/
 │   │   ├── speechmux-ws.ts       # WebSocket client with Silent Reconnect
 │   │   ├── transcript.ts         # Folding recognition results into transcript lines
 │   │   ├── settings.ts           # Settings saved in localStorage (validated on load)
-│   │   ├── srt.ts                # SRT formatting (matches client-cli)
+│   │   ├── srt.ts                # SRT formatting (matches clients/cli)
 │   │   ├── engine-options.ts     # /api/engines response shape + fallback list
 │   │   ├── format.ts             # Clock, duration and size formatters
 │   │   ├── browser.ts            # Clipboard and file-download helpers

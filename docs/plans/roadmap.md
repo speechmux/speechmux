@@ -15,8 +15,9 @@ Every component was imported into this repository on 2026-11-24
 
 | Item | Where | Detail |
 |------|-------|--------|
+| `vad-silero` and `stt-faster-whisper` images predate the directory move | root | After [ADR 0016](../decisions/0016-plugins-and-clients-directories.md) moved the plugins on 2026-12-05, `core`, `stt-sherpa`, `client-web-api` and `client-web-front` were rebuilt from the new paths. The other two were not: the host had 11 GiB free and `vad-silero` alone is 11.5 GB. Their Dockerfiles were checked only as far as the `COPY` steps (built with the install steps removed). Run `make docker-build` when there is room, then the [`e2e-test`](../../.codex/skills/e2e-test/SKILL.md) skill |
 | Web API port and Tailscale WebSocket port are both 8000 | root | `docker-compose.yml` publishes `client-web-api` on `API_PORT` (8000) and `scripts/remote-access.sh` makes Tailscale listen on `WS_PORT` (8000). Whichever binds second loses: on 2026-11-24, recreating the containers while remote access was on left the API port unpublished (OrbStack logged `bind: address already in use`; `docker ps` still showed the mapping) and the local web client could not connect. Give the two different ports, or make the script fail loudly |
-| `proto` and the host frameworks are not published | `proto`, `plugin-vad`, `plugin-stt` | No tags, no registry. Third-party engines and the hybrid split in ADR 0015 both wait on this. `.github/workflows/proto.yaml` still triggers its package build on `v*.*.*`, which is now a repository-wide tag pattern — switch to a prefixed tag (`proto/v*`) when publishing starts |
+| `proto` and the host frameworks are not published | `proto`, `plugins/vad/host`, `plugins/stt/host` | No tags, no registry. Third-party engines and the hybrid split in ADR 0015 both wait on this. `.github/workflows/proto.yaml` still triggers its package build on `v*.*.*`, which is now a repository-wide tag pattern — switch to a prefixed tag (`proto/v*`) when publishing starts |
 
 ## Functional gaps in shipped features
 
@@ -37,7 +38,7 @@ test today.
 | Failed final decode looks like silence | `core` | When the batch final decode fails (ERR2005 in the run above), `batchDecodeEngine` logs a WARN and the session ends cleanly with zero results; the CLI prints "(no speech detected)". A decode failure must surface as an error result or `StreamError` |
 | Streaming results carry no timestamps | `core` | WS/gRPC results from `streamingDecodeEngine` have `start_sec = end_sec = 0`; batch results have real values. Derive them from the audio position tracked in `audioRing` |
 | `engine_name` missing on the batch path | `core` | `sess.SetEngineUsed` is called only in the streaming branch of `ProcessSession`; batch sessions send `engine_name=""` and the web client shows "auto". Set it from the routed client on the batch path too |
-| CLI `--metrics` `text` holds only the last final | `client-cli` | `commands/_output.py` builds `text` from the last result, not the joined finals (`results: 2, text: " 오늘 날씨가 정말 좋네요"`) |
+| CLI `--metrics` `text` holds only the last final | `clients/cli` | `commands/_output.py` builds `text` from the last result, not the joined finals (`results: 2, text: " 오늘 날씨가 정말 좋네요"`) |
 | Dummy engines are not a `workspace.yaml` profile | root | `make up` cannot start the no-model stack; the dummy configs exist but must be launched by hand. Add `dummy` profiles so the protocol-level E2E needs no models |
 | Faster-than-real-time file input loses utterances | `core` | A 30.8 s, 10-sentence WAV sent unpaced to `faster-whisper` returns one final — the last sentence — from `speechmux file`, from the web client with Realtime pacing off, and from the web Batch panel (which always sends unpaced). With `--realtime` / pacing on, all 10 arrive, identical in CLI and web. A 6 s, 2-sentence file is unaffected |
 | Core does not exit after SIGTERM | `core` | Found 2026-11-24 with a hand-started dummy stack: Core logs `shutdown complete`, then keeps the HTTP and WebSocket ports open and keeps health-probing until it is signalled again or killed. `gracefulShutdown` returns `nil`, so the `errgroup` context in `Application.Run` is never cancelled and `http.Serve` / `websocket.Serve` never return. `make down` (it kills whatever still listens on the ports) and Docker's stop timeout hide it. Cancel the run context once the drain finishes |
@@ -65,7 +66,7 @@ Small, mechanical, but they mislead:
   Docker silently runs the code defaults (`json`, `1`, `0`) rather than the values the
   native config sets.
 - `core/config/plugins.yaml` comments reference
-  `plugin-stt/config/inference-sherpa-onnx.yaml`; the file is `inference-onnx.yaml`.
+  `plugins/stt/host/config/inference-sherpa-onnx.yaml`; the file is `inference-onnx.yaml`.
 
 A comparison script would prevent recurrence: diff the key sets of `core/config/core.yaml`
 and `deploy/docker/core-docker.yaml` and fail when they diverge.
@@ -73,10 +74,10 @@ and `deploy/docker/core-docker.yaml` and fail when they diverge.
 ## Incomplete engine coverage
 
 - **sherpa-onnx language models.** Only `ko` is configured. The `en` and `ja` entries are
-  commented out in `plugin-stt/config/inference-onnx.yaml` pending available Zipformer2
+  commented out in `plugins/stt/host/config/inference-onnx.yaml` pending available Zipformer2
   streaming checkpoints. Adding one is config plus a model download, no code.
-- **`torch_whisper`.** `plugin-stt/config/inference-onnx.yaml` carries a `torch_whisper:`
-  engine section, but no `plugin-stt-torch-whisper` directory exists. Either build the
+- **`torch_whisper`.** `plugins/stt/host/config/inference-onnx.yaml` carries a `torch_whisper:`
+  engine section, but no `plugins/stt/torch-whisper` directory exists. Either build the
   adapter or remove the dead config section.
 
 ## Deliberately unimplemented

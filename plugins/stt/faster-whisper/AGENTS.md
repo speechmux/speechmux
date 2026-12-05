@@ -1,12 +1,12 @@
 # AGENTS.md — STT engine adapter
 
-**This file is identical in every `plugin-stt-*` directory.** It is copied verbatim from
-`plugin-stt/templates/AGENTS.md`. Do not edit it in an engine directory — change the template
+**This file is identical in every engine directory under `plugins/stt/`.** It is copied verbatim from
+`plugins/stt/host/templates/AGENTS.md`. Do not edit it in an engine directory — change the template
 and re-copy it everywhere. Everything specific to *this* engine is in `ENGINE.md` beside
 this file.
 
 Assumes the repository root `AGENTS.md` and the host framework rules in
-`../plugin-stt/AGENTS.md`. Read both, then `ENGINE.md`.
+`../host/AGENTS.md`. Read both, then `ENGINE.md`.
 
 ---
 
@@ -22,15 +22,15 @@ One engine adapter: a single class that implements one of the two STT Protocols 
 
 `ENGINE.md` states which one this package implements.
 
-The host framework (`plugin-stt`) owns the gRPC server, the `--config` YAML loader, the
+The host framework (`plugins/stt/host`) owns the gRPC server, the `--config` YAML loader, the
 semaphore, `HealthCheck` and `GetCapabilities`. **None of that lives here.** This package has
 no `main.py`, no server code, and reads no config file itself.
 
 ## Standard layout
 
 ```
-plugin-stt-<impl>/
-├── AGENTS.md                 # this file — verbatim copy of plugin-stt/templates/AGENTS.md
+plugins/stt/<impl>/
+├── AGENTS.md                 # this file — verbatim copy of plugins/stt/host/templates/AGENTS.md
 ├── CLAUDE.md                 # one line: `@AGENTS.md` — never a copy of the rules
 ├── ENGINE.md                 # engine-specific rules, pitfalls and rationale
 ├── README.md                 # user-facing: install, config keys, model download
@@ -44,7 +44,7 @@ plugin-stt-<impl>/
 └── tests/
 ```
 
-Most engines are configured from a file in `plugin-stt/config/` because that is where the
+Most engines are configured from a file in `plugins/stt/host/config/` because that is where the
 process is launched from. Add a `config/` here only if the engine needs its own file.
 
 ## Entry point
@@ -83,12 +83,12 @@ Two different names exist and are easy to confuse:
 - Streaming engines: `stream()` is a generator that must **return**, not raise, when the
   request iterator is exhausted, and must honour `session_config.endpointing_source` —
   in `CORE` mode finalize **only** on `KIND_FINALIZE_UTTERANCE`, never on the engine's own
-  endpoint detection (`../docs/decisions/0014-endpointing-source.md`).
+  endpoint detection (`../../../docs/decisions/0014-endpointing-source.md`).
 
 ## Capabilities are load-bearing
 
 `streaming_mode` and `endpointing_capability` are not descriptive metadata. Core reads them
-at runtime (`../docs/decisions/0007-runtime-capability-discovery.md`) and they decide:
+at runtime (`../../../docs/decisions/0007-runtime-capability-discovery.md`) and they decide:
 
 - whether Core opens a `TranscribeStream` or sends unary `Transcribe` calls to this endpoint,
 - whether `endpointing_source: engine` is legal for it (needs `NATIVE` + `AUTO_FINALIZE`,
@@ -100,13 +100,13 @@ not set them — the host reports `STREAMING_MODE_BATCH_ONLY` for every `Inferen
 ## Build, test, lint
 
 ```bash
-make install     # uv pip install -e ".[dev]" into ../.venv
+make install     # uv pip install -e ".[dev]" into ../../../.venv
 make test        # pytest tests/ -v
 make lint        # ruff check src/
 make typecheck   # mypy src/
 ```
 
-`Makefile` is identical across engines and defaults to `PYTHON ?= ../.venv/bin/python3`.
+`Makefile` is identical across engines and defaults to `VENV ?= ../../../.venv`.
 Do not diverge from it.
 
 ## Testing rules
@@ -138,7 +138,7 @@ Never depend on Core, another engine, or `grpc` server machinery.
 - Write a test that imports the real runtime, or build a mock without setting the
   attributes used in loop conditions.
 - Diverge the `Makefile` from the other engines.
-- Edit this file. Edit `plugin-stt/templates/AGENTS.md` and re-copy.
+- Edit this file. Edit `plugins/stt/host/templates/AGENTS.md` and re-copy.
 - Put anything in `CLAUDE.md` other than `@AGENTS.md`.
 
 ## Where the engine-specific rules are
@@ -149,8 +149,8 @@ building it, and its test-suite status. Read it before changing `engine.py`.
 
 ## Related
 
-- Host framework rules: `../plugin-stt/AGENTS.md`
-- Engine contracts and lifecycle: `../docs/architecture/plugin-system.md`
-- Wire contract: `../docs/api/plugin-protocol.md`
-- Batch and streaming paths in Core: `../docs/architecture/core-pipeline.md`
-- Adding another engine: `../.codex/skills/add-engine-plugin/SKILL.md`
+- Host framework rules: `../host/AGENTS.md`
+- Engine contracts and lifecycle: `../../../docs/architecture/plugin-system.md`
+- Wire contract: `../../../docs/api/plugin-protocol.md`
+- Batch and streaming paths in Core: `../../../docs/architecture/core-pipeline.md`
+- Adding another engine: `../../../.codex/skills/add-engine-plugin/SKILL.md`

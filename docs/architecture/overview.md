@@ -16,11 +16,11 @@ decisions, and never sees a client. Everything else lives in Core.
 | Process | Language | Directory | Listens on | Role |
 |---------|----------|------|-----------|------|
 | `speechmux-core` | Go | `core` | gRPC `:50051`, HTTP `:8090`, WS `:8091` | Sessions, EPD, routing, decode scheduling, transports |
-| VAD plugin | Python | `plugin-vad` + an engine | UDS or TCP | Per-frame speech/silence probability |
-| STT plugin | Python | `plugin-stt` + an engine | UDS or TCP | Transcription (unary or streaming) |
-| `client-web` API | Python | `client-web/api` | `:8000` | FastAPI WebSocket proxy: browser ↔ Core |
-| `client-web` frontend | TypeScript | `client-web/web` | `:3020` | Next.js 15 UI, AudioWorklet mic capture |
-| `client-cli` | Python | `client-cli` | — | gRPC CLI: `file`, `batch`, `mic` |
+| VAD plugin | Python | `plugins/vad/host` + an engine | UDS or TCP | Per-frame speech/silence probability |
+| STT plugin | Python | `plugins/stt/host` + an engine | UDS or TCP | Transcription (unary or streaming) |
+| `clients/web` API | Python | `clients/web/api` | `:8000` | FastAPI WebSocket proxy: browser ↔ Core |
+| `clients/web` frontend | TypeScript | `clients/web/web` | `:3020` | Next.js 15 UI, AudioWorklet mic capture |
+| `clients/cli` | Python | `clients/cli` | — | gRPC CLI: `file`, `batch`, `mic` |
 
 Plugin and Core processes are supervised by `speechmux-core ctl` locally
 (see [../operations/deployment.md](../operations/deployment.md)), or by Docker Compose.
@@ -143,8 +143,8 @@ package: `silero-vad` + `torch`/`torchaudio`, `mlx-whisper`, `faster-whisper`,
 `sherpa-onnx`, and `numpy`.
 
 **Python (clients)** — `grpcio`, `click`, `soundfile`, `scipy`, `numpy`,
-optional `sounddevice` (mic); `client-web/api` uses FastAPI + `websockets` + Pydantic.
-`client-cli` shells out to `ffmpeg` when `soundfile` cannot open a container.
+optional `sounddevice` (mic); `clients/web/api` uses FastAPI + `websockets` + Pydantic.
+`clients/cli` shells out to `ffmpeg` when `soundfile` cannot open a container.
 
 **TypeScript** — Next.js 15, React 19, `lucide-react`.
 

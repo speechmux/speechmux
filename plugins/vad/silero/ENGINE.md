@@ -1,6 +1,6 @@
 # ENGINE.md — Silero VAD
 
-Engine-specific rules for `plugin-vad-silero`. Common rules for every VAD engine adapter are
+Engine-specific rules for `plugins/vad/silero`. Common rules for every VAD engine adapter are
 in `AGENTS.md` beside this file.
 
 ---
@@ -8,7 +8,7 @@ in `AGENTS.md` beside this file.
 ## Role
 
 Wraps the Silero VAD model (via `silero-vad` + `torch`). The production VAD for SpeechMux
-and currently the only real one; `plugin-vad` ships a `dummy` for load testing.
+and currently the only real one; `plugins/vad/host` ships a `dummy` for load testing.
 
 ## Entry point and names
 
@@ -16,7 +16,7 @@ and currently the only real one; `plugin-vad` ships a `dummy` for load testing.
 |------|-------|
 | Entry-point name (`server.engine:`) | `silero` |
 | Class | `speechmux_plugin_vad_silero.silero_engine:SileroVADEngine` |
-| Config section | `engine.silero:` in `plugin-vad/config/vad.yaml` |
+| Config section | `engine.silero:` in `plugins/vad/host/config/vad.yaml` |
 
 ## Declared capabilities
 
@@ -39,7 +39,7 @@ cross-session state bleed is silent and produces plausible-looking wrong boundar
 ## Frame handling
 
 Silero needs exactly 512 samples. Core sends 30 ms frames
-(`../docs/plans/vad-frame-size-negotiation.md`), so incoming audio is accumulated in a deque
+(`../../../docs/plans/vad-frame-size-negotiation.md`), so incoming audio is accumulated in a deque
 inside the session state, tracking `buffered_samples` and `chunk_offset`, until a full frame
 exists. `process_frame` scores every complete frame in the chunk and returns the **maximum**
 probability across them.
@@ -61,17 +61,17 @@ change.
 
 ## Pitfalls
 
-- Changing `optimal_frame_ms` also shifts `plugin-vad`'s logging debounce (3 frames ≈ 96 ms,
+- Changing `optimal_frame_ms` also shifts `plugins/vad/host`'s logging debounce (3 frames ≈ 96 ms,
   10 frames ≈ 320 ms), which is expressed in frames.
 - `torch` is the heaviest dependency in the workspace — which is exactly why this engine is
-  a separate package from `plugin-vad`.
+  a separate package from `plugins/vad/host`.
 
 ## Test suite status
 
 **Needs a real `torch` install.** `tests/test_silero_engine.py` does a module-level
 `import torch` and patches the Silero calls, so it cannot run under the light `--no-deps`
-setup the other engines use. `../docs/development/workspace.md` records it as not-run for
-that reason. Either install `torch` or state explicitly that the suite was skipped.
+setup the other engines use; `../../../docs/development/workspace.md` records the result with
+`torch` installed. Either install `torch` or state explicitly that the suite was skipped.
 
 ## Do not
 

@@ -19,23 +19,25 @@ docs/
 .codex/skills/   .claude/skills/
 ```
 
-Every component is a directory beside it, with its own build definition, `Makefile`,
-`.gitignore` and tests. They were separate repositories until
-[ADR 0015](../decisions/0015-monorepo.md); their history was imported, so
-`git log -- <dir>` goes back past the merge.
+Every component is a directory with its own build definition, `Makefile`, `.gitignore`
+and tests. They were separate repositories until [ADR 0015](../decisions/0015-monorepo.md)
+and their history was imported. Plugins and clients were then grouped under `plugins/` and
+`clients/` ([ADR 0016](../decisions/0016-plugins-and-clients-directories.md)), so for those
+`git log --follow -- <file>` is what reaches back past the move. Under `plugins/<kind>/`,
+`host/` is the host framework and every other directory is one engine.
 
 | Directory | Language | Contains |
 |-----------|----------|----------|
 | `proto/` | Protobuf | `.proto` files + generated Go and Python code, `buf` config |
 | `core/` | Go | The Core server and `ctl` supervisor |
-| `plugin-vad/` | Python | VAD plugin host framework + dummy engine |
-| `plugin-vad-silero/` | Python | Silero VAD engine |
-| `plugin-stt/` | Python | STT plugin host framework + dummy engine |
-| `plugin-stt-sherpa-onnx/` | Python | sherpa-onnx Zipformer streaming engine |
-| `plugin-stt-mlx-whisper/` | Python | mlx-whisper batch engine (Apple Silicon) |
-| `plugin-stt-faster-whisper/` | Python | faster-whisper batch engine (CPU/CUDA) |
-| `client-web/` | TS + Python | Next.js frontend + FastAPI WebSocket proxy |
-| `client-cli/` | Python | `speechmux file \| batch \| mic` |
+| `plugins/vad/host/` | Python | VAD plugin host framework + dummy engine |
+| `plugins/vad/silero/` | Python | Silero VAD engine |
+| `plugins/stt/host/` | Python | STT plugin host framework + dummy engine |
+| `plugins/stt/sherpa-onnx/` | Python | sherpa-onnx Zipformer streaming engine |
+| `plugins/stt/mlx-whisper/` | Python | mlx-whisper batch engine (Apple Silicon) |
+| `plugins/stt/faster-whisper/` | Python | faster-whisper batch engine (CPU/CUDA) |
+| `clients/web/` | TS + Python | Next.js frontend + FastAPI WebSocket proxy |
+| `clients/cli/` | Python | `speechmux file \| batch \| mic` |
 
 Only `proto` has CI (`.github/workflows/proto.yaml`, triggered by changes under `proto/`:
 codegen verification, `buf lint`, `buf breaking` on PRs, and a tagged Python package
@@ -57,7 +59,7 @@ release). Everything else is verified locally.
 | Docker | 29.4.0 |
 
 The system `python3` may be older (3.9 on macOS). Always call the venv interpreter
-explicitly: `.venv/bin/python3`. Every plugin `Makefile` defaults to `PYTHON ?= ../.venv/bin/python3`.
+explicitly: `.venv/bin/python3`. Every plugin `Makefile` defaults to `VENV ?= ../../../.venv`.
 
 ---
 
@@ -78,10 +80,10 @@ run without them:
 ```bash
 uv venv --python 3.13 .venv
 uv pip install --python .venv/bin/python3 \
-  -e proto/gen/python -e "plugin-vad[dev]" -e "plugin-stt[dev]" -e "client-cli[dev]" numpy
+  -e proto/gen/python -e "plugins/vad/host[dev]" -e "plugins/stt/host[dev]" -e "clients/cli[dev]" numpy
 uv pip install --python .venv/bin/python3 --no-deps \
-  -e plugin-stt-sherpa-onnx -e plugin-stt-mlx-whisper \
-  -e plugin-stt-faster-whisper -e plugin-vad-silero
+  -e plugins/stt/sherpa-onnx -e plugins/stt/mlx-whisper \
+  -e plugins/stt/faster-whisper -e plugins/vad/silero
 ```
 
 `--no-deps` still registers each engine's entry point, which is all the registry needs.
@@ -97,7 +99,7 @@ You cannot *run* an engine this way — only import and test it.
 | `make proto` | `cd proto && make generate`, then reinstall `speechmux-proto` |
 | `cd core && make build` | Same as `make build`, from inside `core/` |
 | `cd core && make loadtest` | Builds `core/bin/loadtest` |
-| `cd client-web/web && npm ci` | Frontend dependencies |
+| `cd clients/web/web && npm ci` | Frontend dependencies |
 
 `make proto` regenerates Go and Python stubs from the four proto packages, rewrites the
 generated Python imports to be rooted under `stt_proto`, and touches `__init__.py` in every
@@ -119,25 +121,25 @@ Run on the current tree; see [testing.md](testing.md) for details and the failur
 | `cd core && make lint` | ❌ `golangci-lint` is not installed |
 | `cd proto && make generate` | ✅ succeeds |
 | `cd proto && buf lint` | ✅ clean |
-| `cd plugin-vad && pytest tests/` | ✅ 11 passed |
-| `cd plugin-stt && pytest tests/` | ✅ 38 passed |
-| `cd plugin-stt-mlx-whisper && pytest tests/` | ✅ 10 passed |
-| `cd plugin-stt-faster-whisper && pytest tests/` | ✅ 15 passed |
-| `cd plugin-stt-sherpa-onnx && pytest tests/` | ❌ 4 fail, then the suite **hangs** |
-| `cd plugin-vad-silero && pytest tests/` | ✅ 16 passed with `torch` 2.10.0 installed; fails at import without it |
-| `cd client-cli && pytest tests/` | ✅ 29 passed |
-| `cd client-web/web && npm test` | ✅ Vitest, all passing |
-| `cd client-web/web && npx tsc --noEmit` | ✅ clean |
-| `cd client-web/web && npm run lint` | ✅ no warnings (with a `next lint` deprecation notice) |
-| `cd client-web/api && pytest tests/` | ❌ no `tests/` directory exists |
-| `ruff check src/` (plugin-vad, plugin-stt) | ⚠️ 5 findings each under ruff 0.16.5 |
-| `mypy src/` (plugin-stt) | ✅ clean |
-| `mypy src/` (plugin-vad) | ❌ 1 error |
+| `cd plugins/vad/host && pytest tests/` | ✅ 11 passed |
+| `cd plugins/stt/host && pytest tests/` | ✅ 38 passed |
+| `cd plugins/stt/mlx-whisper && pytest tests/` | ✅ 10 passed |
+| `cd plugins/stt/faster-whisper && pytest tests/` | ✅ 15 passed |
+| `cd plugins/stt/sherpa-onnx && pytest tests/` | ❌ 4 fail, then the suite **hangs** |
+| `cd plugins/vad/silero && pytest tests/` | ✅ 16 passed with `torch` 2.10.0 installed; fails at import without it |
+| `cd clients/cli && pytest tests/` | ✅ 29 passed |
+| `cd clients/web/web && npm test` | ✅ Vitest, all passing |
+| `cd clients/web/web && npx tsc --noEmit` | ✅ clean |
+| `cd clients/web/web && npm run lint` | ✅ no warnings (with a `next lint` deprecation notice) |
+| `cd clients/web/api && pytest tests/` | ❌ no `tests/` directory exists |
+| `ruff check src/` (plugins/vad/host, plugins/stt/host) | ⚠️ 5 findings each under ruff 0.16.5 |
+| `mypy src/` (plugins/stt/host) | ✅ clean |
+| `mypy src/` (plugins/vad/host) | ❌ 1 error |
 | `docker compose --profile sherpa --profile faster-whisper config` | ✅ valid |
 | `speechmux-core ctl status --workspace workspace.yaml` | ✅ works |
 
 `make test` runs the Go suite and every Python suite in sequence. Because it reaches
-`plugin-stt-sherpa-onnx`, it currently hangs. Run the suites individually until that is
+`plugins/stt/sherpa-onnx`, it currently hangs. Run the suites individually until that is
 fixed.
 
 Not verified end-to-end here: `make up`, `make docker-build`, `make docker-up`. They need
@@ -158,8 +160,8 @@ make down
 Or run the processes by hand:
 
 ```bash
-.venv/bin/python3 -m speechmux_plugin_vad.main --config plugin-vad/config/vad.yaml &
-.venv/bin/python3 -m speechmux_plugin_stt.main --config plugin-stt/config/inference-onnx.yaml &
+.venv/bin/python3 -m speechmux_plugin_vad.main --config plugins/vad/host/config/vad.yaml &
+.venv/bin/python3 -m speechmux_plugin_stt.main --config plugins/stt/host/config/inference-onnx.yaml &
 core/bin/speechmux-core --config core/config/core.yaml --plugins core/config/plugins.yaml
 ```
 
@@ -182,7 +184,7 @@ Details for Docker and remote access: [../operations/deployment.md](../operation
    Follow the [`change-proto`](../../.codex/skills/change-proto/SKILL.md) skill.
 3. `core`: update the Go side, add tests, `go test ./...`.
 4. Plugins: update the Python side, add tests, run each suite.
-5. Clients: update `client-cli` and/or `client-web`.
+5. Clients: update `clients/cli` and/or `clients/web`.
 6. Root: update `docs/`, and any config file or `docker-compose.yml` entry involved.
 7. Commit it as **one** change. Do not split it per component.
 

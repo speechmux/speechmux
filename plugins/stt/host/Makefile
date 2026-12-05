@@ -1,6 +1,6 @@
 .PHONY: install test lint typecheck run-dummy clean
 
-VENV   ?= ../.venv
+VENV   ?= ../../../.venv
 PYTHON ?= $(VENV)/bin/python3
 UV     ?= uv
 

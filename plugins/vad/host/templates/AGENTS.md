@@ -1,12 +1,12 @@
 # AGENTS.md — VAD engine adapter
 
-**This file is identical in every `plugin-vad-*` directory.** It is copied verbatim from
-`plugin-vad/templates/AGENTS.md`. Do not edit it in an engine directory — change the template
+**This file is identical in every engine directory under `plugins/vad/`.** It is copied verbatim from
+`plugins/vad/host/templates/AGENTS.md`. Do not edit it in an engine directory — change the template
 and re-copy it everywhere. Everything specific to *this* engine is in `ENGINE.md` beside
 this file.
 
 Assumes the repository root `AGENTS.md` and the host framework rules in
-`../plugin-vad/AGENTS.md`. Read both, then `ENGINE.md`.
+`../host/AGENTS.md`. Read both, then `ENGINE.md`.
 
 ---
 
@@ -15,7 +15,7 @@ Assumes the repository root `AGENTS.md` and the host framework rules in
 One engine adapter: a single class implementing the `VADEngine` Protocol from
 `speechmux_plugin_vad.engine.base`, registered through a Python entry point.
 
-The host framework (`plugin-vad`) owns the gRPC server, the per-session `StreamVAD` stream,
+The host framework (`plugins/vad/host`) owns the gRPC server, the per-session `StreamVAD` stream,
 the `--config` YAML loader, the session-capacity check, `HealthCheck` and `GetCapabilities`.
 **None of that lives here.** This package has no `main.py`, no server code, and reads no config
 file itself.
@@ -23,8 +23,8 @@ file itself.
 ## Standard layout
 
 ```
-plugin-vad-<impl>/
-├── AGENTS.md                 # this file — verbatim copy of plugin-vad/templates/AGENTS.md
+plugins/vad/<impl>/
+├── AGENTS.md                 # this file — verbatim copy of plugins/vad/host/templates/AGENTS.md
 ├── CLAUDE.md                 # one line: `@AGENTS.md` — never a copy of the rules
 ├── ENGINE.md                 # engine-specific rules, pitfalls and rationale
 ├── README.md                 # user-facing: install, config keys, model download
@@ -37,7 +37,7 @@ plugin-vad-<impl>/
 └── tests/
 ```
 
-Configuration lives in `plugin-vad/config/vad.yaml` under `engine.<engine_name>:`, because
+Configuration lives in `plugins/vad/host/config/vad.yaml` under `engine.<engine_name>:`, because
 that is where the process is launched from.
 
 ## Entry point
@@ -82,20 +82,20 @@ def process_frame(self, session_state, pcm_data: bytes, sample_rate: int) -> tup
 ## `optimal_frame_ms` is advertised, not enforced
 
 Core currently sends 30 ms frames regardless of what the engine advertises
-(`../docs/plans/vad-frame-size-negotiation.md`). An engine that needs a different frame size
+(`../../../docs/plans/vad-frame-size-negotiation.md`). An engine that needs a different frame size
 must re-buffer inside its session state. Keep `optimal_frame_ms` honest anyway — Core will
 read it eventually.
 
 ## Build, test, lint
 
 ```bash
-make install     # uv pip install -e ".[dev]" into ../.venv
+make install     # uv pip install -e ".[dev]" into ../../../.venv
 make test        # pytest tests/ -v
 make lint        # ruff check src/
 make typecheck   # mypy src/
 ```
 
-`Makefile` is identical across engines and defaults to `PYTHON ?= ../.venv/bin/python3`.
+`Makefile` is identical across engines and defaults to `VENV ?= ../../../.venv`.
 Do not diverge from it.
 
 ## Testing rules
@@ -121,7 +121,7 @@ Never depend on Core, another engine, or `grpc` server machinery.
 - Return more or fewer than one result per `process_frame` call.
 - Write a test that needs downloaded model weights.
 - Diverge the `Makefile` from the other engines.
-- Edit this file. Edit `plugin-vad/templates/AGENTS.md` and re-copy.
+- Edit this file. Edit `plugins/vad/host/templates/AGENTS.md` and re-copy.
 - Put anything in `CLAUDE.md` other than `@AGENTS.md`.
 
 ## Where the engine-specific rules are
@@ -132,8 +132,8 @@ status. Read it before changing the engine module.
 
 ## Related
 
-- Host framework rules: `../plugin-vad/AGENTS.md`
-- Engine contracts and lifecycle: `../docs/architecture/plugin-system.md`
-- Wire contract: `../docs/api/plugin-protocol.md`
-- Per-session VAD stream design: `../docs/decisions/0004-per-session-vad-stream.md`
-- Adding another engine: `../.codex/skills/add-engine-plugin/SKILL.md`
+- Host framework rules: `../host/AGENTS.md`
+- Engine contracts and lifecycle: `../../../docs/architecture/plugin-system.md`
+- Wire contract: `../../../docs/api/plugin-protocol.md`
+- Per-session VAD stream design: `../../../docs/decisions/0004-per-session-vad-stream.md`
+- Adding another engine: `../../../.codex/skills/add-engine-plugin/SKILL.md`

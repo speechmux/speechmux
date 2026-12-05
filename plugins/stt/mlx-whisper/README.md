@@ -1,4 +1,4 @@
-# speechmux/plugin-stt-mlx-whisper
+# speechmux-plugin-stt-mlx-whisper
 
 [mlx-whisper](https://github.com/ml-explore/mlx-examples) STT engine plugin for SpeechMux. Depends on `speechmux-plugin-stt` for the `InferenceEngine` Protocol and `TranscribeResult` type. `MlxWhisperEngine` inherits from `InferenceEngine` and is registered via `entry_points` so the base server discovers it automatically when `server.engine: mlx_whisper` is set in the config YAML.
 
@@ -28,16 +28,16 @@ pip install -e ".[dev]"
 
 ## Run
 
-Run from the workspace root (the config file lives in `plugin-stt/config/`):
+Run from the workspace root (the config file lives in `plugins/stt/host/config/`):
 
 ```bash
-python -m speechmux_plugin_stt.main --config plugin-stt/config/inference.yaml
+python -m speechmux_plugin_stt.main --config plugins/stt/host/config/inference.yaml
 ```
 
-Or from the `plugin-stt/` directory:
+Or from the `plugins/stt/host/` directory:
 
 ```bash
-cd ../plugin-stt
+cd ../host
 python -m speechmux_plugin_stt.main --config config/inference.yaml
 ```
 

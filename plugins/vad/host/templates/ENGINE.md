@@ -1,6 +1,6 @@
 # ENGINE.md — <engine display name>
 
-Engine-specific rules for `plugin-vad-<impl>`. The common rules for every VAD engine
+Engine-specific rules for `plugins/vad/<impl>`. The common rules for every VAD engine
 adapter are in `AGENTS.md` beside this file; do not repeat them here. Write only what is
 true of **this** engine and would surprise someone who has read `AGENTS.md`.
 
@@ -19,7 +19,7 @@ it.>
 |------|-------|
 | Entry-point name (`server.engine:`) | `<engine_name>` |
 | Class | `speechmux_plugin_vad_<impl>.<module>:<ClassName>` |
-| Config section | `engine.<engine_name>:` in `plugin-vad/config/vad.yaml` |
+| Config section | `engine.<engine_name>:` in `plugins/vad/host/config/vad.yaml` |
 
 ## Declared capabilities
 

@@ -1,11 +1,11 @@
-# speechmux/client-cli
+# SpeechMux CLI client
 
 Command-line client for SpeechMux. Streams audio to Core via gRPC and displays transcription results in real time. Supports file transcription, batch processing, and live microphone input.
 
 ## Structure
 
 ```
-client-cli/
+clients/cli/
 ├── speechmux_cli/
 │   ├── __main__.py           # click CLI group + global options
 │   ├── types.py              # StreamResult, SpeechMuxError

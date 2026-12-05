@@ -1,6 +1,7 @@
 # 0015 — One repository for every first-party component
 
-Status: Accepted. Supersedes [0001](0001-multi-repo-workspace.md).
+Status: Accepted. Supersedes [0001](0001-multi-repo-workspace.md). The directory layout
+was amended by [0016](0016-plugins-and-clients-directories.md).
 
 ## Context
 

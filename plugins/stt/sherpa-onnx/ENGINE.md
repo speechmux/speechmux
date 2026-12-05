@@ -1,6 +1,6 @@
 # ENGINE.md — sherpa-onnx Zipformer
 
-Engine-specific rules for `plugin-stt-sherpa-onnx`. Common rules for every STT engine
+Engine-specific rules for `plugins/stt/sherpa-onnx`. Common rules for every STT engine
 adapter are in `AGENTS.md` beside this file.
 
 ---
@@ -10,7 +10,7 @@ adapter are in `AGENTS.md` beside this file.
 Wraps `sherpa-onnx`'s streaming Zipformer transducer. The **only streaming engine**
 (`StreamingInferenceEngine`) in the workspace: Core opens one `TranscribeStream` per session
 and feeds audio continuously instead of cutting utterances out of the ring buffer
-(`../docs/architecture/core-pipeline.md#streaming-decode-engine`). CPU/ARM, low latency;
+(`../../../docs/architecture/core-pipeline.md#streaming-decode-engine`). CPU/ARM, low latency;
 this is the production path on non-Apple hardware.
 
 It is also the engine Core's whole `endpointing_source` mechanism exists to coordinate.
@@ -22,7 +22,7 @@ It is also the engine Core's whole `endpointing_source` mechanism exists to coor
 | Entry-point name (`server.engine:`) | `sherpa_onnx_zipformer` |
 | Class | `speechmux_plugin_stt_sherpa_onnx.engine:SherpaOnnxEngine` |
 | Core endpoint `id` (`engine_hint`) | `sherpa-onnx` |
-| Config file | `plugin-stt/config/inference-onnx.yaml`; Docker: `deploy/docker/inference-sherpa-docker.yaml` |
+| Config file | `plugins/stt/host/config/inference-onnx.yaml`; Docker: `deploy/docker/inference-sherpa-docker.yaml` |
 
 ## Layout
 
@@ -61,13 +61,13 @@ every session on this endpoint.
 | `models` | `default_language`, `languages.<code>.{encoder,decoder,joiner,tokens}` |
 
 **Only `ko` is configured today.** `en`/`ja` are commented out pending Zipformer2 streaming
-checkpoints (`../docs/plans/roadmap.md`). Adding a language is config plus a download.
+checkpoints (`../../../docs/plans/roadmap.md`). Adding a language is config plus a download.
 Paths are workspace-relative natively and `/models/...` in Docker.
 
 ## The endpointing contract — read before touching `stream()`
 
 `session_config.endpointing_source` decides who ends an utterance
-(`../docs/decisions/0014-endpointing-source.md`):
+(`../../../docs/decisions/0014-endpointing-source.md`):
 
 | Mode | This engine's behaviour |
 |------|------------------------|
@@ -114,13 +114,13 @@ session (weights are large) and do not mutate the dict after startup.
 - Calling `is_endpoint()` in `CORE` mode → duplicated finals.
 - Dropping `input_finished()` → truncated finals.
 - Forgetting `reset()` after an `ENGINE`-mode final → a final per silent frame.
-- This package intentionally has **no `main.py` and no `config/`**; it reuses `plugin-stt`'s.
+- This package intentionally has **no `main.py` and no `config/`**; it reuses `plugins/stt/host`'s.
 
 ## Test suite status
 
 **`make test` hangs and never finishes.** Details in
-`../docs/development/testing.md#known-issues`, fix plan in
-`../docs/plans/test-and-lint-gaps.md`.
+`../../../docs/development/testing.md#known-issues`, fix plan in
+`../../../docs/plans/test-and-lint-gaps.md`.
 
 - `tests/test_engine.py::test_force_finalize_emits_final` and
   `test_force_finalize_calls_reset` build a bare `MagicMock()` recognizer without

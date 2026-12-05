@@ -1,6 +1,6 @@
 # ENGINE.md — mlx-whisper
 
-Engine-specific rules for `plugin-stt-mlx-whisper`. Common rules for every STT engine
+Engine-specific rules for `plugins/stt/mlx-whisper`. Common rules for every STT engine
 adapter are in `AGENTS.md` beside this file.
 
 ---
@@ -10,9 +10,9 @@ adapter are in `AGENTS.md` beside this file.
 Wraps `mlx-whisper`, Apple's MLX port of Whisper, running on Metal. **Apple Silicon only** —
 there is no CPU fallback. It is a **batch** engine (`InferenceEngine`): Core's VAD and EPD
 cut each utterance out of the ring buffer and send it as one `Transcribe` call
-(`../docs/architecture/core-pipeline.md#batch-decode-engine`).
+(`../../../docs/architecture/core-pipeline.md#batch-decode-engine`).
 
-Pick it on an M-series Mac; pick `plugin-stt-faster-whisper` anywhere else.
+Pick it on an M-series Mac; pick `plugins/stt/faster-whisper` anywhere else.
 
 ## Entry point and names
 
@@ -21,7 +21,7 @@ Pick it on an M-series Mac; pick `plugin-stt-faster-whisper` anywhere else.
 | Entry-point name (`server.engine:`) | `mlx_whisper` |
 | Class | `speechmux_plugin_stt_mlx_whisper.engine:MlxWhisperEngine` |
 | Core endpoint `id` (`engine_hint`) | `whisper-mlx` |
-| Config file | `plugin-stt/config/inference-mlx.yaml` |
+| Config file | `plugins/stt/host/config/inference-mlx.yaml` |
 
 ## Declared capabilities
 
@@ -35,7 +35,7 @@ supports_partial_decode = True
 `max_concurrent_requests = 1` is a hardware fact, not a tuning choice. When this is the only
 engine, set `stream.fair_dispatch_max_concurrent: 1` in `core.yaml` to match — a higher
 value only queues inside MLX, where Core can no longer cancel stale partials
-(`../docs/decisions/0011-fair-decode-dispatcher.md`).
+(`../../../docs/decisions/0011-fair-decode-dispatcher.md`).
 
 `model_size` is an instance attribute set from config, unlike the class-level identity
 fields.
@@ -76,7 +76,7 @@ Caller-supplied `decode_options` override the defaults, via the `key_map` in
 `_build_options`. **`beam_size` and `best_of` are silently ignored** — mlx-whisper does not
 expose them. Worth remembering when someone reports that `decode_profile: accurate` changes
 nothing on this engine (it currently changes nothing on any engine —
-`../docs/plans/decode-options-and-task-passthrough.md`).
+`../../../docs/plans/decode-options-and-task-passthrough.md`).
 
 ## Pitfalls
 

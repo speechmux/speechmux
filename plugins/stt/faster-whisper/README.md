@@ -1,4 +1,4 @@
-# speechmux/plugin-stt-faster-whisper
+# speechmux-plugin-stt-faster-whisper
 
 [faster-whisper](https://github.com/SYSTRAN/faster-whisper) STT engine plugin for SpeechMux. Depends on `speechmux-plugin-stt` for the `InferenceEngine` Protocol and `TranscribeResult` type. `FasterWhisperEngine` satisfies the Protocol via structural subtyping (duck typing) — no class inheritance. It is registered via `entry_points` so the base server discovers it automatically with `server.engine: faster_whisper` in the config YAML.
 
@@ -12,16 +12,16 @@
 ## Requirements
 
 - Python 3.10+
-- `speechmux-plugin-stt` base package (local: `../plugin-stt`)
+- `speechmux-plugin-stt` base package (local: `../host`)
 - `faster-whisper >= 1.0.0`
 - NVIDIA GPU + CUDA toolkit (optional, for GPU acceleration)
 
 ## Install
 
 ```bash
-# From workspace root — installs plugin-stt base and faster-whisper adapter together:
-cd plugin-stt && pip install -e .
-cd ../plugin-stt-faster-whisper && pip install -e ".[dev]"
+# From workspace root — installs plugins/stt/host base and faster-whisper adapter together:
+cd plugins/stt/host && pip install -e .
+cd ../faster-whisper && pip install -e ".[dev]"
 ```
 
 ## Run
@@ -31,7 +31,7 @@ All configuration (socket path, engine selection, engine parameters) lives in th
 ```bash
 # From workspace root:
 python -m speechmux_plugin_stt.main \
-    --config plugin-stt-faster-whisper/config/inference-faster-whisper.yaml
+    --config plugins/stt/faster-whisper/config/inference-faster-whisper.yaml
 ```
 
 ## Test
@@ -72,12 +72,12 @@ engine:
 ## Docker
 
 ```bash
-# From workspace root (context must be workspace root for proto/ and plugin-stt/):
+# From workspace root (context must be workspace root for proto/ and plugins/stt/host/):
 docker compose --profile faster-whisper up
 ```
 
 Requires `nvidia-container-toolkit` on the host and a CUDA 12.4+ driver.
-The model directory is mounted at `/models` via the `MODELS_DIR` env var (default: `./plugin-stt-faster-whisper/models`).
+The model directory is mounted at `/models` via the `MODELS_DIR` env var (default: `./plugins/stt/faster-whisper/models`).
 
 ## entry_points Registration
 

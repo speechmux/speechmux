@@ -1,11 +1,11 @@
-# AGENTS.md — plugin-vad
+# AGENTS.md — plugins/vad/host
 
 VAD plugin **host framework**. Assumes the repository root `AGENTS.md`; only what is
 specific to this package is here.
 
-Root instructions: `../AGENTS.md` · Architecture:
-`../docs/architecture/plugin-system.md` · Wire contract:
-`../docs/api/plugin-protocol.md`
+Root instructions: `../../../AGENTS.md` · Architecture:
+`../../../docs/architecture/plugin-system.md` · Wire contract:
+`../../../docs/api/plugin-protocol.md`
 
 ---
 
@@ -13,14 +13,14 @@ Root instructions: `../AGENTS.md` · Architecture:
 
 This package is the gRPC server, the config loader and the engine contract for voice activity
 detection. It ships no real model — only a `dummy` engine for load testing. Actual
-detection lives in engine adapter packages (`plugin-vad-silero`).
+detection lives in engine adapter packages (`plugins/vad/silero`).
 
 Changing anything here affects **every** VAD engine.
 
 ## Boundary with Core
 
 Core opens one `StreamVAD` stream per session and never multiplexes
-(`../docs/decisions/0004-per-session-vad-stream.md`). Two obligations this package must keep:
+(`../../../docs/decisions/0004-per-session-vad-stream.md`). Two obligations this package must keep:
 
 1. **Echo `sequence_number` unchanged** on every `VADResponse`. Core uses it to locate the
    speech segment in its ring buffer and to advance the trim watermark. Losing or
@@ -33,7 +33,7 @@ The plugin owns concurrency. Over-capacity streams are refused here with
 ## Entry point
 
 ```bash
-python -m speechmux_plugin_vad.main --config plugin-vad/config/vad.yaml
+python -m speechmux_plugin_vad.main --config plugins/vad/host/config/vad.yaml
 ```
 
 `--config` is the **only** CLI flag. Socket/address, engine name, log level and concurrency
@@ -50,7 +50,7 @@ all come from the file. Do not add flags — engine selection and tuning belong 
 | `src/speechmux_plugin_vad/engine/dummy.py` | No-model engine for load testing |
 | `src/speechmux_plugin_vad/state/session_state.py` | Shared per-session state helpers |
 | `config/vad.yaml`, `config/vad-dummy.yaml` | Reference configs |
-| `templates/AGENTS.md` | **Canonical `AGENTS.md` for every `plugin-vad-*` engine** — copied verbatim into each |
+| `templates/AGENTS.md` | **Canonical `AGENTS.md` for every engine under `plugins/vad/`** — copied verbatim into each |
 | `templates/ENGINE.md` | Skeleton for an engine's engine-specific document |
 
 `engine/base.py` is the one file engine packages import. Treat it as a published API.
@@ -58,7 +58,7 @@ all come from the file. Do not add flags — engine selection and tuning belong 
 ## Build, test, lint
 
 ```bash
-make install     # uv pip install -e ".[dev]" into ../.venv
+make install     # uv pip install -e ".[dev]" into ../../../.venv
 make test        # pytest tests/ -v          → 11 passing
 make lint        # ruff check src/
 make typecheck   # mypy src/
@@ -66,18 +66,18 @@ make run-dummy   # start with config/vad-dummy.yaml
 ```
 
 Known baseline (do not report as regressions, and see
-`../docs/plans/test-and-lint-gaps.md`):
+`../../../docs/plans/test-and-lint-gaps.md`):
 
 - `make lint` reports 5 findings under ruff 0.16.5 (`UP037`, `I001`) — the pin is
   `ruff>=0.4` with no upper bound.
 - `make typecheck` fails with one error: `Class cannot subclass "VADPluginServicer" (has
-  type "Any")`. `plugin-stt/pyproject.toml` has a `[[tool.mypy.overrides]]` block with
+  type "Any")`. `plugins/stt/host/pyproject.toml` has a `[[tool.mypy.overrides]]` block with
   `ignore_missing_imports` for `grpc.*` / `stt_proto.*` that this package lacks. Copying it
   across is the fix.
 
 ## Engines share one `AGENTS.md`, owned here
 
-Every `plugin-vad-*` directory carries a byte-identical `AGENTS.md` copied from
+Every engine directory beside this one (`plugins/vad/<impl>/`) carries a byte-identical `AGENTS.md` copied from
 `templates/AGENTS.md`, plus its own `ENGINE.md` for engine-specific rules, plus a
 `CLAUDE.md` containing only `@AGENTS.md`. A new engine author copies both templates, adds
 that one-line file, and fills in `ENGINE.md` only.
@@ -86,7 +86,7 @@ When you change `templates/AGENTS.md`, re-copy it into **every** engine director
 piece of work, and verify with:
 
 ```bash
-for d in ../plugin-vad-*/; do cmp -s templates/AGENTS.md "$d/AGENTS.md" || echo "DRIFT: $d"; done
+for d in ../*/; do [ "$d" = ../host/ ] || cmp -s templates/AGENTS.md "$d/AGENTS.md" || echo "DRIFT: $d"; done
 ```
 
 Never put something engine-specific in the template, and never put a common rule in an
@@ -103,7 +103,7 @@ Adding a required attribute or method breaks every engine adapter, in other pack
 at runtime rather than at build time. Before changing `engine/base.py`:
 
 - Prefer an optional attribute with a framework-side default over a required one.
-- Update `engine/dummy.py` and `plugin-vad-silero` in the same piece of work.
+- Update `engine/dummy.py` and `plugins/vad/silero` in the same piece of work.
 - The identity attributes (`model_name`, `optimal_frame_ms`, `supported_sample_rates`,
   `max_concurrent_sessions`) are **class attributes, not methods** — the servicer reads
   them directly to build `GetCapabilities`. Keep it that way.
@@ -148,6 +148,6 @@ When adding a test:
 
 ## Related
 
-- Adding an engine: `../.codex/skills/add-engine-plugin/SKILL.md`
-- Proto changes: `../.codex/skills/change-proto/SKILL.md`
-- Config keys: `../.codex/skills/add-config-option/SKILL.md`
+- Adding an engine: `../../../.codex/skills/add-engine-plugin/SKILL.md`
+- Proto changes: `../../../.codex/skills/change-proto/SKILL.md`
+- Config keys: `../../../.codex/skills/add-config-option/SKILL.md`

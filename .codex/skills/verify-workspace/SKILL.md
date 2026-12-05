@@ -31,7 +31,7 @@ at minimum; run everything before finishing a cross-component change.
 
 ```bash
 cd /path/to/speechmux
-ls -d proto core plugin-* client-* 2>/dev/null
+ls -d proto core plugins/*/* clients/* 2>/dev/null
 ```
 
 All ten should be listed. A missing directory is a broken checkout, not something to skip.
@@ -69,24 +69,24 @@ A non-empty `gen/` diff when you changed no `.proto` means your local `protoc`/
 ```bash
 PY=$PWD/.venv/bin/python3
 
-for d in plugin-vad plugin-stt plugin-stt-mlx-whisper plugin-stt-faster-whisper client-cli; do
+for d in plugins/vad/host plugins/stt/host plugins/stt/mlx-whisper plugins/stt/faster-whisper clients/cli; do
   echo "=== $d"; (cd $d && $PY -m pytest tests/ -q)
 done
 
-for d in plugin-vad plugin-stt; do
+for d in plugins/vad/host plugins/stt/host; do
   echo "=== $d lint"; (cd $d && $PY -m ruff check src/; $PY -m mypy src/)
 done
 ```
 
-Expected baseline on a clean tree: `plugin-vad` 11 passed, `plugin-stt` 38,
-`plugin-stt-mlx-whisper` 10, `plugin-stt-faster-whisper` 15, `client-cli` 29.
+Expected baseline on a clean tree: `plugins/vad/host` 11 passed, `plugins/stt/host` 38,
+`plugins/stt/mlx-whisper` 10, `plugins/stt/faster-whisper` 15, `clients/cli` 29.
 `ruff check src/` reports 5 findings in each plugin framework and `mypy src/` reports one
-error in `plugin-vad` — all pre-existing.
+error in `plugins/vad/host` — all pre-existing.
 
-**`plugin-stt-sherpa-onnx` hangs.** Run only the part that terminates:
+**`plugins/stt/sherpa-onnx` hangs.** Run only the part that terminates:
 
 ```bash
-cd plugin-stt-sherpa-onnx && $PY -m pytest tests/test_stream.py -q   # 9 passed
+cd plugins/stt/sherpa-onnx && $PY -m pytest tests/test_stream.py -q   # 9 passed
 ```
 
 `tests/test_engine.py` fails four tests and then hangs forever in
@@ -94,19 +94,19 @@ cd plugin-stt-sherpa-onnx && $PY -m pytest tests/test_stream.py -q   # 9 passed
 the suites individually until it is fixed
 ([docs/plans/test-and-lint-gaps.md](../../../docs/plans/test-and-lint-gaps.md)).
 
-`plugin-vad-silero` needs a real `torch` install; skip it under the light setup and say you
+`plugins/vad/silero` needs a real `torch` install; skip it under the light setup and say you
 skipped it.
 
 ### 5. Frontend
 
 ```bash
-cd client-web/web && npm test             # expect: all Vitest tests pass (lib/ only)
-cd client-web/web && npx tsc --noEmit     # expect: clean
-cd client-web/web && npm run lint         # expect: no warnings (plus a next-lint deprecation notice)
+cd clients/web/web && npm test             # expect: all Vitest tests pass (lib/ only)
+cd clients/web/web && npx tsc --noEmit     # expect: clean
+cd clients/web/web && npm run lint         # expect: no warnings (plus a next-lint deprecation notice)
 ```
 
 `npm test` covers `web/lib/` only; components are checked in a browser by the `e2e-test`
-skill. `client-web/api` has no `tests/` directory, so any pytest command for it will fail;
+skill. `clients/web/api` has no `tests/` directory, so any pytest command for it will fail;
 that is a gap, not a regression.
 
 ### 6. Config and deployment
@@ -139,10 +139,9 @@ The known divergence is `decode.max_pending` (docker-only, dead) and `logging.fo
 Every engine's `AGENTS.md` must be byte-identical to its host framework's template:
 
 ```bash
-for d in plugin-stt-*/; do cmp -s plugin-stt/templates/AGENTS.md "$d/AGENTS.md" || echo "DRIFT: $d"; done
-for d in plugin-vad-*/; do cmp -s plugin-vad/templates/AGENTS.md "$d/AGENTS.md" || echo "DRIFT: $d"; done
-grep -l '<placeholder>\|<engine_name>\|<impl>' plugin-*-*/ENGINE.md 2>/dev/null && echo "unfilled ENGINE.md above"
-for d in core plugin-*/; do [ "$(cat "$d/CLAUDE.md" 2>/dev/null)" = "@AGENTS.md" ] || echo "CLAUDE.md is not '@AGENTS.md': $d"; done
+for k in vad stt; do for d in plugins/$k/*/; do [ "$d" = plugins/$k/host/ ] || cmp -s plugins/$k/host/templates/AGENTS.md "$d/AGENTS.md" || echo "DRIFT: $d"; done; done
+grep -l '<placeholder>\|<engine_name>\|<impl>' plugins/*/*/ENGINE.md 2>/dev/null && echo "unfilled ENGINE.md above"
+for d in core plugins/*/*/; do [ "$(cat "$d/CLAUDE.md" 2>/dev/null)" = "@AGENTS.md" ] || echo "CLAUDE.md is not '@AGENTS.md': $d"; done
 ```
 
 Expect no output. A `DRIFT` line means someone edited a copy instead of the template; a
@@ -183,7 +182,7 @@ anything that failed.
 
 ## Common mistakes
 
-- **Running `make test` and waiting.** It hangs in `plugin-stt-sherpa-onnx`. Kill it and
+- **Running `make test` and waiting.** It hangs in `plugins/stt/sherpa-onnx`. Kill it and
   run the suites individually.
 - **Using the system `python3`.** Python 3.9 on macOS; the packages are in `.venv`.
 - **Reporting the pre-existing ruff/mypy/gofmt findings as your regressions.**

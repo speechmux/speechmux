@@ -35,7 +35,7 @@ ok()   { echo "  ✅ $*"; pass=$((pass+1)); }
 bad()  { echo "  ❌ $*"; fail=$((fail+1)); }
 need() { command -v "$1" >/dev/null 2>&1 || { echo "missing tool: $1"; exit 2; }; }
 need curl; [ -x "$PY" ] || { echo "no .venv — run the light setup in docs/development/workspace.md"; exit 2; }
-[ -x "$CLI" ] || { echo "client-cli not installed: uv pip install --python .venv/bin/python3 -e 'client-cli[dev]'"; exit 2; }
+[ -x "$CLI" ] || { echo "clients/cli not installed: uv pip install --python .venv/bin/python3 -e 'clients/cli[dev]'"; exit 2; }
 
 echo "== 1. health ($HTTP/health)"
 health=$(curl -sf "$HTTP/health" || true)

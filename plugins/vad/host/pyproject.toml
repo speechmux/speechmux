@@ -11,7 +11,7 @@ dependencies = [
     "grpcio>=1.60.0",
     "protobuf>=4.25.0",
     "pyyaml>=6.0",
-    # proto generated package — for local dev: pip install -e ../proto/gen/python
+    # proto generated package — for local dev: pip install -e ../../../proto/gen/python
     # "speechmux-proto @ git+ssh://git@github.com/speechmux/proto.git@v0.1.0#subdirectory=gen/python",
 ]
 

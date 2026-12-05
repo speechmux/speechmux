@@ -1,11 +1,11 @@
-# speechmux/plugin-stt
+# speechmux-plugin-stt
 
 STT (Speech-to-Text) inference plugin base framework. Provides the gRPC servicer, the `InferenceEngine` and `StreamingInferenceEngine` Protocols (interfaces), a Dummy engine for load testing, and an `entry_points`-based engine auto-discovery system.
 
 ## Structure
 
 ```
-plugin-stt/
+plugins/stt/host/
 ├── src/speechmux_plugin_stt/
 │   ├── main.py                   # UDS gRPC server entry point
 │   ├── service/
@@ -30,13 +30,13 @@ pip install -e ".[dev]"
 
 ## Run
 
-All configuration — socket path, engine selection, and engine parameters — is read from the YAML config file. Run from the `plugin-stt/` directory:
+All configuration — socket path, engine selection, and engine parameters — is read from the YAML config file. Run from the `plugins/stt/host/` directory:
 
 ```bash
 # sherpa-onnx Zipformer streaming engine
 python -m speechmux_plugin_stt.main --config config/inference-onnx.yaml
 
-# mlx-whisper batch engine (Apple Silicon, after installing plugin-stt-mlx-whisper)
+# mlx-whisper batch engine (Apple Silicon, after installing plugins/stt/mlx-whisper)
 python -m speechmux_plugin_stt.main --config config/inference-mlx.yaml
 
 # Dummy engine (load testing, no model required)

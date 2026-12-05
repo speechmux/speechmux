@@ -1,4 +1,4 @@
-# speechmux/plugin-stt-sherpa-onnx
+# speechmux-plugin-stt-sherpa-onnx
 
 [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) Zipformer streaming STT engine plugin for SpeechMux. Depends on `speechmux-plugin-stt` for the `StreamingInferenceEngine` Protocol and gRPC servicer. `SherpaOnnxEngine` implements `StreamingInferenceEngine` and is registered via `entry_points` so the base server discovers it automatically when `server.engine: sherpa_onnx_zipformer` is set in the config YAML.
 
@@ -59,16 +59,16 @@ After downloading, update `config/inference.yaml` with the absolute paths shown 
 
 ## Run
 
-Run from the workspace root (the config file lives in `plugin-stt/config/`):
+Run from the workspace root (the config file lives in `plugins/stt/host/config/`):
 
 ```bash
-python -m speechmux_plugin_stt.main --config plugin-stt/config/inference.yaml
+python -m speechmux_plugin_stt.main --config plugins/stt/host/config/inference.yaml
 ```
 
-Or from the `plugin-stt/` directory:
+Or from the `plugins/stt/host/` directory:
 
 ```bash
-cd ../plugin-stt
+cd ../host
 python -m speechmux_plugin_stt.main --config config/inference.yaml
 ```
 

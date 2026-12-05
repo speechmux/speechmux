@@ -28,7 +28,7 @@ packages = ["src/speechmux_plugin_stt_faster_whisper"]
 
 [tool.uv.sources]
 # Local path reference so `uv lock` resolves speechmux-plugin-stt without PyPI.
-speechmux-plugin-stt = { path = "../plugin-stt", editable = true }
+speechmux-plugin-stt = { path = "../host", editable = true }
 
 [tool.ruff]
 line-length = 100

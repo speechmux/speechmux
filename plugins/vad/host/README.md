@@ -1,11 +1,11 @@
-# speechmux/plugin-vad
+# speechmux-plugin-vad
 
 VAD (Voice Activity Detection) plugin base framework. Provides the gRPC servicer, the `VADEngine` Protocol (interface), a Dummy engine for load testing, and an `entry_points`-based engine auto-discovery system.
 
 ## Structure
 
 ```
-plugin-vad/
+plugins/vad/host/
 ├── src/speechmux_plugin_vad/
 │   ├── main.py               # UDS gRPC server entry point
 │   ├── service/
@@ -32,10 +32,10 @@ pip install -e ".[dev]"
 
 ## Run
 
-All configuration — socket path, engine selection, and engine parameters — is read from the YAML config file. Run from the `plugin-vad/` directory:
+All configuration — socket path, engine selection, and engine parameters — is read from the YAML config file. Run from the `plugins/vad/host/` directory:
 
 ```bash
-# Silero engine (after installing plugin-vad-silero)
+# Silero engine (after installing plugins/vad/silero)
 python -m speechmux_plugin_vad.main --config config/vad.yaml
 
 # Dummy engine (load testing, no model required)

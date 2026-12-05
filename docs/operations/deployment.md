@@ -124,10 +124,10 @@ endpoint simply stays circuit-open.
 ### Models
 
 sherpa-onnx needs downloaded Zipformer checkpoints. `MODELS_DIR` (default
-`./plugin-stt-sherpa-onnx/models`) is mounted read-only at `/models`:
+`./plugins/stt/sherpa-onnx/models`) is mounted read-only at `/models`:
 
 ```
-plugin-stt-sherpa-onnx/models/
+plugins/stt/sherpa-onnx/models/
   ko-streaming/
     encoder-epoch-99-avg-1.int8.onnx
     decoder-epoch-99-avg-1.int8.onnx
@@ -136,7 +136,7 @@ plugin-stt-sherpa-onnx/models/
 ```
 
 `make download-models` prints the expected layout and the upstream model index; it does not
-download anything. `plugin-stt-sherpa-onnx/scripts/download_models.py` is the helper for
+download anything. `plugins/stt/sherpa-onnx/scripts/download_models.py` is the helper for
 fetching checkpoints.
 
 Only `ko` is configured today. Additional languages need a `languages.<code>:` entry in the

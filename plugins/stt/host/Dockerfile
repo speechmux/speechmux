@@ -1,4 +1,4 @@
-# Build context: workspace root (required for proto/ and plugin-stt-sherpa-onnx/).
+# Build context: workspace root (required for proto/ and plugins/stt/sherpa-onnx/).
 FROM python:3.13-slim
 WORKDIR /app
 
@@ -9,18 +9,18 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN pip install --no-cache-dir uv
 
-# Install plugin-stt framework dependencies from lockfile (cached layer).
-COPY plugin-stt/pyproject.toml plugin-stt/uv.lock ./
+# Install plugins/stt/host framework dependencies from lockfile (cached layer).
+COPY plugins/stt/host/pyproject.toml plugins/stt/host/uv.lock ./
 RUN uv sync --frozen --no-dev
 
 # Install proto and sherpa-onnx engine adapter AFTER sync so sync does not remove them.
-# plugin-stt-sherpa-onnx pulls in sherpa-onnx as a dependency.
+# plugins/stt/sherpa-onnx pulls in sherpa-onnx as a dependency.
 COPY proto/gen/python/ /tmp/proto/
-COPY plugin-stt-sherpa-onnx/ /tmp/plugin-stt-sherpa-onnx/
-RUN uv pip install /tmp/proto/ /tmp/plugin-stt-sherpa-onnx/
+COPY plugins/stt/sherpa-onnx/ /tmp/stt/sherpa-onnx/
+RUN uv pip install /tmp/proto/ /tmp/stt/sherpa-onnx/
 
-# Install plugin-stt source in editable mode.
-COPY plugin-stt/src/ src/
+# Install plugins/stt/host source in editable mode.
+COPY plugins/stt/host/src/ src/
 RUN uv pip install --no-deps -e .
 
 # Models are mounted at /models at runtime — no model files baked into the image.

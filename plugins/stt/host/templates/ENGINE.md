@@ -1,6 +1,6 @@
 # ENGINE.md — <engine display name>
 
-Engine-specific rules for `plugin-stt-<impl>`. The common rules for every STT engine
+Engine-specific rules for `plugins/stt/<impl>`. The common rules for every STT engine
 adapter are in `AGENTS.md` beside this file; do not repeat them here. Write only what is
 true of **this** engine and would surprise someone who has read `AGENTS.md`.
 
