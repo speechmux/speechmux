@@ -99,38 +99,26 @@ On `ERR3004` (VAD stream failure) or `ERR3005` (buffer overflow), `retryable: tr
 
 ## Components
 
-Every component lives in this repository, each in its own directory with its own build
-files and tests.
-
-### Infrastructure
+SpeechMux is a protobuf contract, the Core server, plugins and clients. Each directory has
+its own build files, tests and README.
 
 | Directory | Language | Role |
 |-----------|----------|------|
-| [`proto`](proto/) | Protobuf | Proto definitions + generated Go/Python code |
-| [`core`](core/) | Go | gRPC/WS server, session management, EPD, decode scheduling, routing |
+| [`proto/`](proto/) | Protobuf | Proto definitions + generated Go/Python code |
+| [`core/`](core/) | Go | gRPC/WS server, session management, EPD, decode scheduling, routing |
+| [`plugins/vad/host/`](plugins/vad/host/) | Python | VAD host framework — gRPC servicer, `VADEngine` Protocol, dummy engine |
+| [`plugins/vad/silero/`](plugins/vad/silero/) | Python | Silero VAD engine |
+| [`plugins/stt/host/`](plugins/stt/host/) | Python | STT host framework — gRPC servicer, `InferenceEngine` + `StreamingInferenceEngine` Protocols, dummy engine |
+| [`plugins/stt/sherpa-onnx/`](plugins/stt/sherpa-onnx/) | Python | sherpa-onnx Zipformer streaming engine (CPU/ARM, any language) |
+| [`plugins/stt/mlx-whisper/`](plugins/stt/mlx-whisper/) | Python | mlx-whisper batch engine (MLX, Apple Silicon) |
+| [`plugins/stt/faster-whisper/`](plugins/stt/faster-whisper/) | Python | faster-whisper batch engine (CTranslate2, CPU/CUDA) |
+| [`clients/web/`](clients/web/) | TS/Python | Next.js 15 frontend + FastAPI WebSocket proxy |
+| [`clients/cli/`](clients/cli/) | Python | CLI client (file, batch, microphone) |
 
-### VAD Plugins
-
-| Directory | Language | Role |
-|-----------|----------|------|
-| [`plugins/vad/host`](plugins/vad/host/) | Python | VAD plugin base (servicer, VADEngine Protocol, Dummy engine) |
-| [`plugins/vad/silero`](plugins/vad/silero/) | Python | Silero VAD engine |
-
-### STT Plugins
-
-| Directory | Language | Role |
-|-----------|----------|------|
-| [`plugins/stt/host`](plugins/stt/host/) | Python | STT plugin base (servicer, InferenceEngine + StreamingInferenceEngine Protocols, Dummy engine) |
-| [`plugins/stt/sherpa-onnx`](plugins/stt/sherpa-onnx/) | Python | sherpa-onnx Zipformer streaming engine (CPU/ARM, any language) |
-| [`plugins/stt/mlx-whisper`](plugins/stt/mlx-whisper/) | Python | mlx-whisper batch engine (MLX, Apple Silicon) |
-| [`plugins/stt/faster-whisper`](plugins/stt/faster-whisper/) | Python | faster-whisper batch engine (CTranslate2, CPU/CUDA) |
-
-### Clients
-
-| Directory | Language | Role |
-|-----------|----------|------|
-| [`clients/web`](clients/web/) | TS/Python | Next.js 15 frontend + FastAPI WebSocket proxy |
-| [`clients/cli`](clients/cli/) | Python | CLI client (file, batch, microphone) |
+A plugin process is a **host** plus one **engine**. `plugins/<kind>/host/` owns the gRPC
+server and the config file, and loads the engine that config names; every other directory
+under `plugins/<kind>/` is one engine. A new engine is a new directory beside the others —
+see [docs/architecture/plugin-system.md](docs/architecture/plugin-system.md#adding-an-engine).
 
 ## Quick Start
 
@@ -188,22 +176,22 @@ core/bin/speechmux-core --config core/config/core.yaml --plugins core/config/plu
 ```bash
 cp .env.example .env           # edit ports, MODELS_DIR, auth tokens as needed
 
-make docker-build              # build all images (DOCKER_PROFILE=sherpa by default)
+make docker-build              # build all images (DOCKER_PROFILE="sherpa faster-whisper" by default)
 make docker-up                 # start stack in background
-make docker-logs               # tail core + vad-silero + stt-sherpa
-make docker-logs-stt           # stt-sherpa only
+make docker-logs               # tail core + vad-silero + stt-sherpa + stt-faster-whisper
+make docker-logs-stt           # STT plugins only
 make docker-logs-vad           # vad-silero only
 make docker-down               # stop and remove containers
 ```
 
-Override the STT profile if using a different engine:
+Both STT engines run by default. Set the profile to run one:
 
 ```bash
-make docker-build DOCKER_PROFILE=faster-whisper
-make docker-up    DOCKER_PROFILE=faster-whisper
+make docker-build DOCKER_PROFILE=sherpa
+make docker-up    DOCKER_PROFILE=sherpa
 ```
 
-Models are mounted read-only from `MODELS_DIR` (default: `./plugins/stt/sherpa-onnx/models`). Expected layout:
+The sherpa-onnx models are mounted read-only from `MODELS_DIR` (default: `./plugins/stt/sherpa-onnx/models`). Expected layout:
 
 ```
 plugins/stt/sherpa-onnx/models/
@@ -241,9 +229,10 @@ All configuration is YAML-based. Every variable has an inline comment explaining
 |------|---------|
 | `core/config/core.yaml` | Server ports, session limits, stream pipeline tuning, auth, TLS, OTel |
 | `core/config/plugins.yaml` | VAD/inference plugin endpoints (`socket` for UDS), routing mode, health check intervals |
-| `core/config/workspace.yaml` | Process list for `speechmux-core ctl` (command, args, working_directory, restart policy) |
+| `workspace.yaml` | Process list and engine profiles for `speechmux-core ctl` — what `make up` starts |
 | `plugins/vad/host/config/vad.yaml` | VAD socket, engine, log level, concurrency, Silero thresholds |
 | `plugins/stt/host/config/inference-onnx.yaml` | STT socket, sherpa-onnx Zipformer config (model paths, language routing) |
+| `plugins/stt/host/config/inference-mlx.yaml` | STT socket and model for the mlx-whisper engine |
 
 ### Docker
 
@@ -252,7 +241,8 @@ All configuration is YAML-based. Every variable has an inline comment explaining
 | `deploy/docker/core-docker.yaml` | Core config for Docker (same schema as `core.yaml`) |
 | `deploy/docker/plugins-docker.yaml` | Plugin endpoints using TCP `address` (Docker DNS) instead of UDS `socket` |
 | `deploy/docker/vad-docker.yaml` | VAD config for Docker |
-| `deploy/docker/inference-sherpa-docker.yaml` | STT config for Docker with model paths at `/models` |
+| `deploy/docker/inference-sherpa-docker.yaml` | sherpa-onnx STT config for Docker with model paths at `/models` |
+| `deploy/docker/inference-faster-whisper-docker.yaml` | faster-whisper STT config for Docker |
 | `.env.example` | Template for `.env` — port bindings, `MODELS_DIR`, auth tokens, CORS origins |
 
 ### Endpoint config: UDS vs TCP
@@ -342,11 +332,11 @@ Or run each suite directly (`PY=$PWD/.venv/bin/python3`):
 ```bash
 cd core && go test ./...                      # add -race for concurrency changes
 
-cd plugins/vad/host  && $PY -m pytest tests/ -q     # 11 passing
-cd plugins/stt/host  && $PY -m pytest tests/ -q     # 38 passing
+cd plugins/vad/host           && $PY -m pytest tests/ -q   # 11 passing
+cd plugins/stt/host           && $PY -m pytest tests/ -q   # 38 passing
 cd plugins/stt/mlx-whisper    && $PY -m pytest tests/ -q
 cd plugins/stt/faster-whisper && $PY -m pytest tests/ -q
-cd clients/cli  && $PY -m pytest tests/ -q     # 29 passing
+cd clients/cli                && $PY -m pytest tests/ -q   # 29 passing
 
 cd clients/web/web && npx tsc --noEmit && npm run lint
 ```
