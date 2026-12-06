@@ -228,5 +228,15 @@ What the 2026-11-24 runs covered, after every component was imported into this r
   [../operations/deployment.md](../operations/deployment.md#remote-access-tailscale), one
   sherpa-onnx upload through the default `ws://127.0.0.1:8000` also passed.
 
+What the 2026-12-06 run covered, after `vad-silero` was rebuilt with the CPU-only torch
+build (`torch` 2.15.0+cpu, `torchaudio` 2.11.1+cpu, `silero-vad` 6.3):
+
+- Only the `vad-silero` container was replaced; the other five kept running.
+  `scripts/smoke.sh`: 8 passed. Web: one file upload on sherpa-onnx and one on
+  faster-whisper, each matching the CLI transcript.
+- `--realtime` RTF was 2.2–2.4 instead of ≈ 1.0. The shell the script ran in stretched
+  `time.sleep(0.1)` to about 0.21 s, and `speechmux file --realtime` paces with
+  `time.sleep`; the same was measured on 2026-12-05, before the image changed.
+
 Open Core/CLI issues surfaced by E2E are tracked in
 [../plans/roadmap.md](../plans/roadmap.md#findings-from-end-to-end-testing).

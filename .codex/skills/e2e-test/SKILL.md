@@ -179,6 +179,10 @@ in [docs/plans/roadmap.md](../../../docs/plans/roadmap.md).
 - **One WebSocket message ≤ 32 768 bytes.** Core closes the connection on anything larger.
   This is what made the web client's reconnect loop forever before it replayed its 2 s
   overlap in 80 ms frames; suspect it whenever a session dies right after a large send.
+- **`--realtime` RTF ≈ 2 with correct transcripts.** `speechmux file --realtime` paces with
+  `time.sleep`. A shell whose timers are throttled stretches every sleep — measure with
+  `python3 -c "import time; t=time.perf_counter(); [time.sleep(0.1) for _ in range(20)]; print(time.perf_counter()-t)"`
+  (expect ≈ 2.0; 4.2 was seen on 2026-12-05 and 2026-12-06). That is the shell, not the stack.
 - **VAD threshold defaults.** The web client's threshold must match Core's `vad_threshold`
   (0.5). A higher value classifies quiet syllables as silence and the EPD cuts mid-word.
 

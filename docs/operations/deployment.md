@@ -86,7 +86,7 @@ make docker-up    DOCKER_PROFILE=faster-whisper
 | Service | Profile | Port | Notes |
 |---------|---------|------|-------|
 | `core` | always | 50051 / 8090 / 8091 | Waits for `vad-silero` to be healthy |
-| `vad-silero` | always | 50060 (internal) | 60 s health-check start period — torch + Silero load slowly |
+| `vad-silero` | always | 50060 (internal) | 60 s health-check start period. The image installs the CPU-only torch build; Silero VAD does not use a GPU |
 | `stt-sherpa` | `sherpa` | 50061 (internal) | Models mounted read-only from `MODELS_DIR` |
 | `stt-faster-whisper` | `faster-whisper` | 50062 (internal) | Model auto-downloaded from HuggingFace; 90 s start period |
 | `client-web-api` | always | 8000 | FastAPI WebSocket proxy |
